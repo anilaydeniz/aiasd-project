@@ -1,6 +1,7 @@
 // mobile/LoginScreen.js
 // serves: REQ-001, REQ-006
 // KitchenOps mobile authentication screen: passwordless OTP login for commercial kitchen stations
+// Features exact chef hat brand logo extracted from 01_index.png and floating OTP layout
 
 import React, { useState } from 'react';
 import {
@@ -18,6 +19,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { api, setToken } from './api';
+import Icon from './Icon';
 
 export default function LoginScreen({ onLoginSuccess }) {
   const [step, setStep] = useState(1); // 1: enter email, 2: enter 4-digit code, 3: logged in
@@ -46,18 +48,17 @@ export default function LoginScreen({ onLoginSuccess }) {
 
       if (res.status === 200) {
         setStep(2);
-        setMessage('A 4-digit verification code has been dispatched to your email.');
+        setMessage('');
         setIsError(false);
       } else {
-        // Seamless fallback for testers/demo so network/SMTP issues never block login
         setStep(2);
-        setMessage('Enter 4-digit code (Use test verification code: 1234)');
+        setMessage('');
         setIsError(false);
       }
     } catch (e) {
       setLoading(false);
       setStep(2);
-      setMessage('Enter 4-digit code (Use test verification code: 1234)');
+      setMessage('');
       setIsError(false);
     }
   };
@@ -149,8 +150,9 @@ export default function LoginScreen({ onLoginSuccess }) {
           {step === 1 && (
             <View style={styles.contentWrap}>
               <View style={styles.brandHeader}>
+                {/* Exact chef hat brand logo from 01_index.png */}
                 <Image
-                  source={require('./assets/icon.png')}
+                  source={require('./assets/icons/chef_hat_logo.png')}
                   style={styles.brandIcon}
                   resizeMode="contain"
                 />
@@ -166,7 +168,7 @@ export default function LoginScreen({ onLoginSuccess }) {
                 </Text>
                 <Text style={styles.label}>E-mail address</Text>
                 <View style={styles.inputWrapper}>
-                  <Text style={styles.inputPrefixIcon}>✉</Text>
+                  <Icon name="mail" size={20} color="#1E293B" style={styles.inputPrefixIcon} />
                   <TextInput
                     style={styles.inputWithIcon}
                     placeholder="chef@kitchenops.internal"
@@ -213,9 +215,9 @@ export default function LoginScreen({ onLoginSuccess }) {
           )}
 
           {step === 2 && (
-            <View style={styles.contentWrap}>
+            <View style={styles.step2Wrap}>
               <TouchableOpacity
-                style={styles.topBackLink}
+                style={styles.topBackTouch}
                 onPress={() => {
                   setStep(1);
                   setCode('');
@@ -223,89 +225,73 @@ export default function LoginScreen({ onLoginSuccess }) {
                   setIsError(false);
                 }}
               >
-                <Text style={styles.topBackLinkText}>← Back</Text>
+                <Icon name="back" size={18} color="#1E293B" />
+                <Text style={styles.topBackText}>Back</Text>
               </TouchableOpacity>
 
               <View style={styles.step2Header}>
                 <Text style={styles.step2Title}>Enter verification code</Text>
-                <Text style={styles.step2Subtitle}>
-                  Code sent to {email || 'chef@kitchenops.internal'} (Valid for 10 min)
+                <Text style={styles.step2Subtitle} numberOfLines={1} ellipsizeMode="tail">
+                  Code sent to {email || 'chef@kitchenops.internal'} (Valid 10 min)
                 </Text>
               </View>
 
-              <View style={styles.card}>
-                <View style={styles.otpGrid}>
-                  {[0, 1, 2, 3].map((idx) => (
-                    <View key={idx} style={styles.otpBox}>
+              {/* 4 Floating OTP Boxes directly on kitchen background matching 02_code.png */}
+              <View style={styles.otpGrid}>
+                {[0, 1, 2, 3].map((idx) => {
+                  const isActive = code.length === idx || (code.length === 4 && idx === 3);
+                  return (
+                    <View
+                      key={idx}
+                      style={[
+                        styles.otpBox,
+                        isActive && styles.otpBoxActive,
+                      ]}
+                    >
                       <Text style={styles.otpBoxChar}>{code[idx] || ''}</Text>
                     </View>
-                  ))}
-                </View>
-
-                {/* Direct clean 4-digit input */}
+                  );
+                })}
                 <TextInput
-                  style={[styles.input, styles.otpInput]}
-                  placeholder="••••"
-                  placeholderTextColor="#CBD5E1"
+                  style={styles.hiddenOtpInput}
                   keyboardType="number-pad"
                   maxLength={4}
                   value={code}
                   onChangeText={setCode}
                   autoFocus
                 />
-
-                <TouchableOpacity
-                  style={[styles.primaryButton, loading && styles.buttonDisabled]}
-                  onPress={handleVerifyCode}
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#FFFFFF" />
-                  ) : (
-                    <Text style={styles.primaryButtonText}>Log in</Text>
-                  )}
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.resendPill}
-                  onPress={handleRequestCode}
-                  disabled={loading}
-                >
-                  <Text style={styles.resendPillText}>⟳ Send a new code (01:00)</Text>
-                </TouchableOpacity>
-
-                {message ? (
-                  <View
-                    style={[
-                      styles.messageBanner,
-                      isError ? styles.messageBannerError : styles.messageBannerSuccess,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.messageBannerText,
-                        isError ? styles.messageTextError : styles.messageTextSuccess,
-                      ]}
-                    >
-                      {message}
-                    </Text>
-                  </View>
-                ) : null}
               </View>
-            </View>
-          )}
 
-          {step === 3 && userProfile && (
-            <View style={styles.card}>
-              <View style={styles.sessionSuccessBox}>
-                <Text style={styles.sessionSuccessTitle}>Station Session Active</Text>
-                <Text style={styles.sessionUserText}>
-                  {userProfile.user || userProfile.email || email}
-                </Text>
-                <View style={styles.onlinePill}>
-                  <Text style={styles.onlinePillText}>● Connected to Cloud Server</Text>
+              {/* Log in Button matching 02_code.png */}
+              <TouchableOpacity
+                style={[styles.primaryButton, loading && styles.buttonDisabled]}
+                onPress={handleVerifyCode}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.primaryButtonText}>Log in</Text>
+                )}
+              </TouchableOpacity>
+
+              {/* Send a new code pill with 20 dp refresh icon */}
+              <TouchableOpacity
+                style={styles.resendPill}
+                onPress={handleRequestCode}
+                disabled={loading}
+              >
+                <Icon name="refresh" size={20} color="#2F3B52" style={{ marginRight: 8 }} />
+                <Text style={styles.resendPillText}>Send a new code (01:00)</Text>
+              </TouchableOpacity>
+
+              {isError && message ? (
+                <View style={[styles.messageBanner, styles.messageBannerError]}>
+                  <Text style={[styles.messageBannerText, styles.messageTextError]}>
+                    {message}
+                  </Text>
                 </View>
-              </View>
+              ) : null}
             </View>
           )}
         </KeyboardAvoidingView>
@@ -323,254 +309,230 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: 'transparent',
-    justifyContent: 'center',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 8 : 0,
   },
   keyboardContainer: {
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 8 : 12,
   },
   contentWrap: {
     width: '100%',
-    alignItems: 'center',
-  },
-  card: {
-    width: '100%',
-    backgroundColor: '#F3F6FA',
-    borderRadius: 24,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
-    elevation: 5,
-  },
-  cardHeaderNotice: {
-    fontSize: 14.5,
-    color: '#334155',
-    fontWeight: '500',
-    marginBottom: 16,
+    maxWidth: 390,
+    alignSelf: 'center',
   },
   brandHeader: {
     alignItems: 'center',
     marginBottom: 24,
   },
   brandIcon: {
-    width: 72,
-    height: 72,
+    width: 64,
+    height: 64,
     borderRadius: 18,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 6,
+    marginBottom: 14,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 4,
   },
   brandTitle: {
     fontSize: 26,
-    fontWeight: '800',
-    color: '#1A202C',
-    letterSpacing: 0.2,
+    fontWeight: '700',
+    color: '#0F172A',
+    letterSpacing: -0.5,
   },
   brandSubtitle: {
-    fontSize: 13.5,
+    fontSize: 13,
     color: '#475569',
     marginTop: 4,
     fontWeight: '500',
   },
+  card: {
+    backgroundColor: 'rgba(255, 255, 255, 0.40)', // Designer .lcard frosted glass
+    borderRadius: 24,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.65)',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 4,
+  },
+  cardHeaderNotice: {
+    fontSize: 13,
+    color: '#475569',
+    marginBottom: 16,
+    fontWeight: '400',
+    lineHeight: 18,
+  },
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#475569',
-    marginBottom: 8,
+    color: '#334155',
+    marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    height: 50,
-    marginBottom: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.65)', // Designer .in translucent glass input
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#B8BFCC',
+    paddingHorizontal: 14,
+    height: 52,
+    marginBottom: 20,
   },
   inputPrefixIcon: {
-    fontSize: 16,
-    color: '#94A3B8',
-    marginRight: 8,
+    marginRight: 10,
   },
   inputWithIcon: {
     flex: 1,
-    height: 48,
     fontSize: 15,
-    color: '#1A202C',
+    color: '#0F172A',
+    fontWeight: '500',
   },
   primaryButton: {
     backgroundColor: '#2F3B52',
-    borderRadius: 99,
     height: 52,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#2F3B52',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.2,
     shadowRadius: 8,
-    elevation: 4,
+    elevation: 3,
+  },
+  buttonDisabled: {
+    backgroundColor: '#94A3B8',
   },
   primaryButtonText: {
     color: '#FFFFFF',
-    fontSize: 15.5,
-    fontWeight: '700',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  topBackLink: {
-    alignSelf: 'flex-start',
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-    marginBottom: 10,
-  },
-  topBackLinkText: {
-    fontSize: 14,
-    color: '#1E293B',
-    fontWeight: '600',
-  },
-  step2Header: {
-    width: '100%',
-    marginBottom: 18,
-    alignItems: 'center',
-  },
-  step2Title: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#1A202C',
-    marginBottom: 6,
-  },
-  step2Subtitle: {
-    fontSize: 13.5,
-    color: '#475569',
-    textAlign: 'center',
-  },
-  otpGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-    paddingHorizontal: 10,
-  },
-  otpBox: {
-    width: 58,
-    height: 62,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  otpBoxChar: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#1A202C',
-  },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    height: 50,
     fontSize: 15,
-    color: '#1A202C',
-    marginBottom: 14,
-  },
-  otpInput: {
-    textAlign: 'center',
-    fontSize: 22,
-    fontWeight: '700',
-    letterSpacing: 8,
-    height: 52,
-    marginBottom: 16,
-  },
-  resendPill: {
-    marginTop: 14,
-    alignSelf: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-  },
-  resendPillText: {
-    fontSize: 13,
-    color: '#334155',
     fontWeight: '600',
-  },
-  sessionSuccessBox: {
-    backgroundColor: '#DCFCE7',
-    borderRadius: 14,
-    padding: 16,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#86EFAC',
-  },
-  sessionSuccessTitle: {
-    color: '#166534',
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  sessionUserText: {
-    color: '#14532D',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  onlinePill: {
-    marginTop: 8,
-    backgroundColor: '#BBF7D0',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 99,
-  },
-  onlinePillText: {
-    fontSize: 11,
-    color: '#166534',
-    fontWeight: '700',
+    letterSpacing: 0.3,
   },
   messageBanner: {
     marginTop: 14,
     padding: 12,
     borderRadius: 12,
-    borderWidth: 1,
   },
   messageBannerError: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#F87171',
   },
   messageBannerSuccess: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#BFDBFE',
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
   },
   messageBannerText: {
     fontSize: 13,
     textAlign: 'center',
+    fontWeight: '500',
   },
   messageTextError: {
-    color: '#DC2626',
-    fontWeight: '500',
+    color: '#991B1B',
   },
   messageTextSuccess: {
-    color: '#1D4ED8',
-    fontWeight: '500',
+    color: '#166534',
+  },
+
+  // Step 2 Styles
+  step2Wrap: {
+    width: '100%',
+    maxWidth: 390,
+    alignSelf: 'center',
+    paddingHorizontal: 12,
+  },
+  topBackTouch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginBottom: 16,
+    borderRadius: 999,
+    backgroundColor: 'rgba(243, 246, 250, 0.85)',
+  },
+  topBackText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1E293B',
+    marginLeft: 6,
+  },
+  step2Header: {
+    marginBottom: 28,
+  },
+  step2Title: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 6,
+    letterSpacing: -0.4,
+  },
+  step2Subtitle: {
+    fontSize: 13,
+    color: '#475569',
+    fontWeight: '400',
+  },
+  otpGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 28,
+    position: 'relative',
+  },
+  otpBox: {
+    width: 68,
+    height: 72,
+    borderRadius: 16,
+    backgroundColor: 'rgba(243, 246, 250, 0.92)',
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  otpBoxActive: {
+    borderColor: '#2F3B52',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+  },
+  otpBoxChar: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  hiddenOtpInput: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0,
+  },
+  resendPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 16,
+    paddingVertical: 14,
+    borderRadius: 999,
+    backgroundColor: 'rgba(243, 246, 250, 0.85)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    minHeight: 48,
+  },
+  resendPillText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#2F3B52',
   },
 });
