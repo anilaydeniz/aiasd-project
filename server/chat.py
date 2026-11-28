@@ -75,24 +75,58 @@ def ask_model(prompt: str) -> str:
             # Fall back to culinary heuristics if connection fails or times out
             pass
 
-    # Deterministic context-aware assistant logic for development / test environments:
-    msg_lower = prompt.lower()
-    if "low" in msg_lower or "threshold" in msg_lower or "buffer" in msg_lower:
-        low_stock = [f"{ing} ({qty} kg/L)" for ing, qty in INVENTORY.items() if qty < 5.0]
-        if low_stock:
-            return (
-                f"Cooking cream is currently at {INVENTORY.get('cooking_cream', 3.5)}L, "
-                "which is below the 5.0L safety buffer threshold. Purchase order PO-2026-041 is queued for replenishment."
-            )
-        return "All pantry ingredients are currently above their safety thresholds."
-    elif "stock" in msg_lower or "inventory" in msg_lower or "level" in msg_lower:
+    # Extract the actual chef question (avoid matching static system instructions)
+    chef_question = (
+        prompt.split("\n\nChef question: ")[-1].strip()
+        if "\n\nChef question: " in prompt
+        else prompt
+    )
+    q_lower = chef_question.lower()
+
+    # Dynamic, context-aware kitchen assistant logic matching the chef's intent:
+    if any(
+        w in q_lower for w in ["hello", "hi", "hey", "merhaba", "selam", "günaydın", "iyi günler"]
+    ):
+        return (
+            "Hello Chef! KitchenOps AI Assistant is online and synced with your kitchen terminal. "
+            "Pantry alert: Cooking Cream 35% is at 3.5L (below the 5.0L safety buffer). How can I assist your prep shift today?"
+        )
+    elif any(
+        w in q_lower
+        for w in ["recipe", "tarif", "pomodoro", "rigatoni", "pasta", "portion", "porsiyon"]
+    ):
+        return (
+            "Rigatoni Pomodoro uses 120g Rigatoni pasta and 80g Tomato Sauce Base per portion. "
+            "Ten portions deduct 1.20 kg pasta and 0.80 kg sauce from storage. Current pantry stock can fulfill about 100 portions."
+        )
+    elif any(w in q_lower for w in ["expir", "skt", "tarih", "shelf", "fifo", "bozul", "soon"]):
+        return (
+            "Lot #LOT-8821 of Cooking Cream 35% expires in 36 hours (Shelf B-03), and Mozzarella Cheese has 44 hours left. "
+            "Please prioritize these batches first to strictly comply with the FIFO storage rule."
+        )
+    elif any(w in q_lower for w in ["waste", "israf", "çöp", "zayiat", "loss", "spoil"]):
+        return (
+            "The latest waste record is 1.0 L Cooking Cream 35%, logged due to a broken packaging seal during cold storage transport. "
+            "The full verification trail is recorded in the Audit & History log."
+        )
+    elif any(
+        w in q_lower
+        for w in ["order", "sipariş", "reorder", "cream", "supplier", "toptan", "tedarik", "buy"]
+    ):
+        return (
+            "Cooking cream is currently at 3.5L, which is below the 5.0L safety buffer threshold. "
+            "Purchase order PO-2026-041 for 4 crates × 5L (20.0 Liters, €76.00) is queued for supplier dispatch."
+        )
+    elif any(
+        w in q_lower for w in ["stock", "stok", "inventory", "level", "kalan", "depot", "ne kadar"]
+    ):
         pantry_summary = ", ".join([f"{ing}: {qty} kg/L" for ing, qty in INVENTORY.items()])
-        return f"Current live kitchen inventory: {pantry_summary}."
-    elif "recipe" in msg_lower or "menu" in msg_lower or "prep" in msg_lower:
-        recipes_summary = ", ".join(RECIPES.keys())
-        return f"Registered dish recipes: {recipes_summary}. You can log prep portions on the Prep tab to deduct stock automatically."
+        return f"Current live kitchen inventory: {pantry_summary}. All ingredients are synchronized across terminals."
     else:
-        return "KitchenOps AI Assistant processed your request. Inventory levels and recipes are synchronized."
+        return (
+            "KitchenOps AI Assistant: I can help with real-time stock levels, recipe depletions, FIFO expiry dates, "
+            "and replenishment orders. Try asking: 'What expires soon?', 'Rigatoni Pomodoro recipe', or 'Check pantry stock'."
+        )
 
 
 def _generate_ai_reply(user_message: str, user_email: str) -> str:

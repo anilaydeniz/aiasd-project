@@ -61,6 +61,10 @@ private/
 ~$*
 *.pptx
 
+# Mobile build artifacts
+*.aab
+*.apk
+
 # AI Assistant Memory
 AGENTS.md
 PROJE_HAFIZASI.md

@@ -17,6 +17,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { api } from './api';
+import Icon from './Icon';
 
 export default function ChatScreen({ user, onNavigate, onLogout }) {
   const [messages, setMessages] = useState([
@@ -29,7 +30,7 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
     {
       id: 'msg-ai-1',
       sender: 'assistant',
-      text: 'Cooking Cream 35% is at 3.50 L, which is below the 5.0 L safety buffer (deficit 1.50 L). A draft purchase order for 4 crates × 5 L (20 L) is ready for your review.',
+      text: 'Cooking Cream 35% is at 3.50 L, which is below the 5.0 L safety buffer (deficit 1.50 L). A draft purchase order for 4 crates x 5 L (20 L) is ready for your review.',
       isAi: true,
       hasAction: true,
       actionText: 'Review Draft Order',
@@ -45,14 +46,23 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
 
   const scrollViewRef = useRef();
 
+  // 5 quick culinary chips extending horizontally past screen width for smooth swipe/scroll
   const quickChips = [
     'What expires soon?',
     'Rigatoni Pomodoro recipe',
     'Show recent waste',
+    'How much Cooking Cream is left?',
+    'Draft purchase order status',
   ];
 
   const getCulinaryFallbackReply = (prompt) => {
     const p = (prompt || '').toLowerCase();
+    if (/hello|hi|hey|merhaba|selam|günaydın/.test(p)) {
+      return {
+        text: 'Hello Chef! KitchenOps AI Assistant is online and synced with your kitchen terminal. How can I assist your prep shift today?',
+        actionText: null,
+      };
+    }
     if (/expir|fifo|shelf|lot/.test(p)) {
       return {
         text: 'Lot #LOT-8821 of Cooking Cream 35% expires in 36 hours (Shelf B-03), and Mozzarella Cheese has 44 hours left. Use these first to follow FIFO.',
@@ -71,9 +81,9 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
         actionText: 'Open Audit & History',
       };
     }
-    if (/cream|order|reorder|buy|supplier|stock/.test(p)) {
+    if (/cream|order|reorder|buy|supplier|stock|draft/.test(p)) {
       return {
-        text: 'Cooking Cream 35% is at 3.50 L, below the 5.0 L safety buffer. A draft order for 4 crates × 5 L is waiting for your approval.',
+        text: 'Cooking Cream 35% is at 3.50 L, below the 5.0 L safety buffer. A draft order for 4 crates x 5 L is waiting for your approval.',
         actionText: 'Review Draft Order',
       };
     }
@@ -183,25 +193,25 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 20}
     >
-      {/* Top Header matching 13_ai_chat_AI_Chat.png */}
+      {/* Top Header matching 13_ai_chat_AI_Chat.png (no Switch Station) */}
       <View style={styles.headerBar}>
-        <View style={styles.headerTopRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle}>KitchenOps AI Assistant</Text>
-            <Text style={styles.headerSubtitle}>
-              {user ? `Logged in as: ${user}` : 'Logged in as: chef@kitchenops.internal'}
-            </Text>
-          </View>
-          {onLogout && (
-            <TouchableOpacity style={styles.backLinkTouch} onPress={onLogout}>
-              <Text style={styles.backLinkText}>Switch Station</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        <Text style={styles.headerTitle}>KitchenOps AI Assistant</Text>
+        <Text style={styles.headerSubtitle} numberOfLines={1} ellipsizeMode="tail">
+          Logged in as: {user || 'chef@kitchenops.internal'}
+        </Text>
         <View style={styles.quotaPill}>
+          <Icon name="chat" size={14} color="#1E293B" style={{ marginRight: 6 }} />
           <Text style={styles.quotaText}>
-            {quotaRemaining !== undefined ? `💬 Daily: ${quotaRemaining}/20 ▬▬` : '💬 Daily: 16/20 ▬▬'}
+            Daily: {quotaRemaining !== undefined ? quotaRemaining : 16}/20
           </Text>
+          <View style={styles.quotaTrack}>
+            <View
+              style={[
+                styles.quotaFill,
+                { width: `${Math.min(100, ((quotaRemaining !== undefined ? quotaRemaining : 16) / 20) * 100)}%` },
+              ]}
+            />
+          </View>
         </View>
       </View>
 
@@ -214,6 +224,7 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
 
       {reportToast ? (
         <View style={styles.toastBanner}>
+          <Icon name="check" size={14} color="#166534" style={{ marginRight: 6 }} />
           <Text style={styles.toastBannerText}>{reportToast}</Text>
         </View>
       ) : null}
@@ -241,136 +252,153 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
               <View style={styles.assistantCard}>
                 <View style={styles.aiLabelRow}>
                   <View style={styles.aiBadge}>
-                    <Text style={styles.aiBadgeText}>✦ AI answer</Text>
+                    <Icon name="diamond" size={11} color="#D97706" style={{ marginRight: 4 }} />
+                    <Text style={styles.aiBadgeText}>AI answer</Text>
                   </View>
                   <TouchableOpacity
                     style={styles.reportPill}
                     onPress={() => handleOpenReport(msg.id)}
                   >
-                    <Text style={styles.reportPillText}>⚑ Report</Text>
+                    <Icon name="flag" size={12} color="#5E6E85" style={{ marginRight: 4 }} />
+                    <Text style={styles.reportPillText}>Report</Text>
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.assistantText}>{msg.text}</Text>
+                <Text style={styles.disclaimerText}>
+                  AI answers can be inaccurate. Check inventory counts before acting.
+                </Text>
 
-                {msg.hasAction && (
+                <Text style={styles.assistantBodyText}>{msg.text}</Text>
+
+                {msg.hasAction && msg.actionText ? (
                   <TouchableOpacity
-                    style={styles.reviewDraftBtn}
-                    onPress={() => onNavigate && onNavigate('orders')}
+                    style={styles.actionBtn}
+                    onPress={() => {
+                      if (onNavigate) {
+                        if (msg.actionText.includes('Order')) onNavigate('dashboard');
+                        else if (msg.actionText.includes('Prep') || msg.actionText.includes('Dishes')) onNavigate('prep');
+                        else onNavigate('stock');
+                      }
+                    }}
                   >
-                    <Text style={styles.reviewDraftBtnText}>
-                      {msg.actionText || 'Review Draft Order'}
-                    </Text>
+                    <Text style={styles.actionBtnText}>{msg.actionText}</Text>
                   </TouchableOpacity>
-                )}
+                ) : null}
               </View>
             ) : (
-              <View style={[styles.bubble, styles.userBubble]}>
-                <Text style={[styles.bubbleText, styles.userText]}>{msg.text}</Text>
+              <View style={styles.userBubble}>
+                <Text style={styles.userBubbleText}>{msg.text}</Text>
               </View>
             )}
           </View>
         ))}
 
-        {loading && (
-          <View style={styles.loadingBubbleWrapper}>
-            <View style={styles.aiBadge}>
-              <Text style={styles.aiBadgeText}>✦ AI answer</Text>
-            </View>
-            <View style={[styles.bubble, styles.assistantBubble, styles.loadingBubble]}>
-              <ActivityIndicator size="small" color="#2F3B52" />
-              <Text style={styles.loadingText}>Analyzing kitchen inventory...</Text>
-            </View>
+        {loading ? (
+          <View style={styles.typingIndicatorRow}>
+            <ActivityIndicator size="small" color="#2F3B52" />
+            <Text style={styles.typingIndicatorText}>KitchenOps AI is searching recipes and stock...</Text>
           </View>
-        )}
-
-        <Text style={styles.aiDisclaimerText}>
-          AI answers can be inaccurate. Check inventory counts before acting.
-        </Text>
+        ) : null}
       </ScrollView>
 
-      {/* Quick Question Chips */}
-      <View style={styles.chipsRow}>
-        {quickChips.map((chip, idx) => (
-          <TouchableOpacity
-            key={idx}
-            style={styles.chipButton}
-            onPress={() => handleSendMessage(chip)}
-            disabled={loading}
-          >
-            <Text style={styles.chipText}>{chip}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Message Input Bar matching Designer Spec */}
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.input}
-          placeholder="Ask about stock or recipes…"
-          placeholderTextColor="#94A3B8"
-          value={inputMessage}
-          onChangeText={setInputMessage}
-          onSubmitEditing={() => handleSendMessage()}
-          returnKeyType="send"
-          editable={!loading}
-        />
-        <TouchableOpacity
-          style={[
-            styles.sendCircleButton,
-            (!inputMessage.trim() || loading) && styles.sendButtonDisabled,
-          ]}
-          onPress={() => handleSendMessage()}
-          disabled={!inputMessage.trim() || loading}
+      {/* Fixed Bottom Input Area above Tab Bar */}
+      <View style={styles.bottomFixedContainer}>
+        {/* Horizontal Scrollable Quick Question Chips (smooth swipe/scroll with 5 questions) */}
+        <ScrollView
+          horizontal={true}
+          showsHorizontalScrollIndicator={false}
+          bounces={true}
+          keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled={true}
+          style={styles.chipsScroll}
+          contentContainerStyle={styles.chipsContent}
         >
-          <Text style={styles.sendIconWhite}>✈</Text>
-        </TouchableOpacity>
+          {quickChips.map((chip, idx) => (
+            <TouchableOpacity
+              key={idx}
+              style={styles.chipButton}
+              onPress={() => handleSendMessage(chip)}
+              disabled={loading}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.chipText} numberOfLines={1}>
+                {chip}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {/* Input Bar with 48x48 Navy Send Button */}
+        <View style={styles.inputBar}>
+          <TextInput
+            style={styles.textInput}
+            placeholder="Ask about inventory, recipes, buffers..."
+            placeholderTextColor="#94A3B8"
+            value={inputMessage}
+            onChangeText={setInputMessage}
+            onSubmitEditing={() => handleSendMessage()}
+            returnKeyType="send"
+            multiline={false}
+          />
+          <TouchableOpacity
+            style={[
+              styles.sendButton,
+              (!inputMessage.trim() || loading) && styles.sendButtonInactive,
+            ]}
+            onPress={() => handleSendMessage()}
+            disabled={!inputMessage.trim() || loading}
+          >
+            <Icon name="chat_send" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* Policy Report Modal (Google Play Requirement) */}
+      {/* Report Modal */}
       <Modal
         visible={reportModalVisible}
         transparent={true}
-        animationType="slide"
+        animationType="fade"
         onRequestClose={() => setReportModalVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Report this AI answer</Text>
-            <Text style={styles.modalDescription}>
-              What is wrong with this answer? Your report helps us improve the assistant.
+            <View style={styles.modalHeaderRow}>
+              <Icon name="flag" size={16} color="#B03A3A" style={{ marginRight: 6 }} />
+              <Text style={styles.modalTitle}>Report Inaccurate AI Output</Text>
+            </View>
+            <Text style={styles.modalSub}>
+              Flagging this answer helps train KitchenOps kitchen safety filters.
             </Text>
 
             <TouchableOpacity
-              style={styles.modalOption}
-              onPress={() => handleSendReport('Incorrect or misleading')}
+              style={styles.reportOptionBtn}
+              onPress={() => handleSendReport('Hallucinated / Incorrect inventory balance')}
             >
-              <Text style={styles.modalOptionText}>● Incorrect or misleading</Text>
+              <Text style={styles.reportOptionText}>
+                Incorrect inventory balance or unit
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.modalOption}
-              onPress={() => handleSendReport('Unsafe or harmful')}
+              style={styles.reportOptionBtn}
+              onPress={() => handleSendReport('Safety / Allergen hazard')}
             >
-              <Text style={styles.modalOptionText}>● Unsafe or harmful</Text>
+              <Text style={styles.reportOptionText}>
+                Safety / Allergen hazard
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.modalOption}
-              onPress={() => handleSendReport('Offensive or inappropriate')}
+              style={styles.reportOptionBtn}
+              onPress={() => handleSendReport('Wrong recipe portions or ingredients')}
             >
-              <Text style={styles.modalOptionText}>● Offensive or inappropriate</Text>
+              <Text style={styles.reportOptionText}>
+                Wrong recipe portions or ingredients
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.modalOption}
-              onPress={() => handleSendReport('Something else')}
-            >
-              <Text style={styles.modalOptionText}>● Something else</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.modalCancel}
+              style={styles.modalCancelBtn}
               onPress={() => setReportModalVisible(false)}
             >
               <Text style={styles.modalCancelText}>Cancel</Text>
@@ -388,303 +416,279 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   headerBar: {
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 16 : 16,
+    backgroundColor: 'rgba(243, 246, 250, 0.95)',
     paddingHorizontal: 16,
-    paddingBottom: 10,
-    backgroundColor: 'transparent',
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 4,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 10 : 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(26, 32, 44, 0.08)',
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '800',
-    color: '#1A202C',
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 2,
   },
   headerSubtitle: {
     fontSize: 12,
-    color: '#475569',
-    marginTop: 2,
+    color: '#64748B',
     marginBottom: 8,
-  },
-  backLinkTouch: {
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  backLinkText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#2F3B52',
+    fontWeight: '400',
   },
   quotaPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EDF2F7',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
     alignSelf: 'flex-start',
-    backgroundColor: '#2F3B52',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 99,
   },
   quotaText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#1E293B',
+    marginRight: 8,
+  },
+  quotaTrack: {
+    width: 44,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: '#CBD5E1',
+    overflow: 'hidden',
+  },
+  quotaFill: {
+    height: '100%',
+    backgroundColor: '#16A34A',
+    borderRadius: 999,
   },
   errorBanner: {
-    backgroundColor: '#FEF2F2',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    marginHorizontal: 16,
-    borderRadius: 10,
-    marginBottom: 6,
-    borderWidth: 1,
-    borderColor: '#FECACA',
+    backgroundColor: '#FEE2E2',
+    padding: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F87171',
   },
   errorBannerText: {
-    color: '#DC2626',
     fontSize: 12.5,
+    color: '#991B1B',
     textAlign: 'center',
+    fontWeight: '500',
   },
   toastBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#DCFCE7',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    marginHorizontal: 16,
-    borderRadius: 10,
-    marginBottom: 6,
     borderWidth: 1,
     borderColor: '#86EFAC',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginHorizontal: 16,
+    marginTop: 8,
+    alignSelf: 'center',
   },
   toastBannerText: {
-    color: '#166534',
     fontSize: 12.5,
-    textAlign: 'center',
     fontWeight: '600',
+    color: '#166534',
   },
   messageList: {
     flex: 1,
+    paddingHorizontal: 16,
   },
   messageListContent: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    paddingBottom: 24,
+    paddingTop: 12,
+    paddingBottom: 20,
   },
   messageBubbleWrapper: {
-    marginBottom: 14,
-    maxWidth: '85%',
-  },
-  chefSenderLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
-    alignSelf: 'flex-end',
-    marginRight: 6,
-    marginBottom: 3,
-  },
-  assistantCard: {
-    backgroundColor: '#F3F6FA',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 20,
-    borderBottomLeftRadius: 6,
-    padding: 16,
-    alignSelf: 'flex-start',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  reviewDraftBtn: {
-    marginTop: 12,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 99,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  reviewDraftBtnText: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#2F3B52',
-  },
-  aiDisclaimerText: {
-    fontSize: 12,
-    color: '#64748B',
-    textAlign: 'center',
-    marginTop: 14,
-    marginBottom: 6,
-    paddingHorizontal: 16,
-    lineHeight: 16,
-  },
-  sendCircleButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#2F3B52',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 8,
-    shadowColor: '#2F3B52',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  sendIconWhite: {
-    fontSize: 18,
-    color: '#FFFFFF',
-    transform: [{ rotate: '45deg' }],
+    marginBottom: 16,
   },
   userWrapper: {
-    alignSelf: 'flex-end',
+    alignItems: 'flex-end',
   },
   assistantWrapper: {
-    alignSelf: 'flex-start',
+    alignItems: 'flex-start',
   },
-  aiLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
-    marginLeft: 4,
-  },
-  aiBadge: {
-    backgroundColor: '#2F3B52',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-    marginRight: 6,
-  },
-  aiBadgeText: {
-    color: '#FFFFFF',
+  chefSenderLabel: {
     fontSize: 11,
-    fontWeight: '700',
-  },
-  reportPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-  },
-  reportPillText: {
-    fontSize: 11,
-    color: '#991B1B',
     fontWeight: '600',
-  },
-  bubble: {
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    color: '#64748B',
+    marginBottom: 4,
+    marginRight: 4,
   },
   userBubble: {
     backgroundColor: '#2F3B52',
+    borderRadius: 18,
     borderBottomRightRadius: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    maxWidth: '82%',
+    shadowColor: '#2F3B52',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
-  assistantBubble: {
-    backgroundColor: 'rgba(243, 246, 250, 0.95)',
-    borderBottomLeftRadius: 4,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-  },
-  bubbleText: {
-    fontSize: 14.5,
-    lineHeight: 20,
-  },
-  userText: {
+  userBubbleText: {
     color: '#FFFFFF',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '400',
   },
-  assistantText: {
+  assistantCard: {
+    backgroundColor: 'rgba(243, 246, 250, 0.92)',
+    borderRadius: 18,
+    borderBottomLeftRadius: 4,
+    padding: 14,
+    maxWidth: '92%',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.8)',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  aiLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  aiBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  aiBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#92400E',
+  },
+  reportPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: '#EDF2F7',
+  },
+  reportPillText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#5E6E85',
+  },
+  disclaimerText: {
+    fontSize: 11,
+    color: '#94A3B8',
+    marginBottom: 8,
+    lineHeight: 15,
+  },
+  assistantBodyText: {
+    fontSize: 14,
+    lineHeight: 21,
     color: '#1E293B',
+    fontWeight: '400',
   },
-  loadingBubbleWrapper: {
+  actionBtn: {
+    backgroundColor: '#2F3B52',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
     alignSelf: 'flex-start',
-    marginBottom: 14,
-    marginLeft: 4,
+    marginTop: 10,
   },
-  loadingBubble: {
+  actionBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  typingIndicatorRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
+    gap: 8,
   },
-  loadingText: {
+  typingIndicatorText: {
+    fontSize: 12.5,
     color: '#64748B',
-    fontSize: 13,
-    marginLeft: 8,
+    fontStyle: 'italic',
   },
-  chipsRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-    justifyContent: 'flex-start',
-  },
-  chipButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 99,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginRight: 8,
-  },
-  chipText: {
-    color: '#475569',
-    fontSize: 11.5,
-    fontWeight: '600',
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+
+  // Bottom Fixed Controls
+  bottomFixedContainer: {
+    backgroundColor: 'rgba(248, 250, 252, 0.95)',
     borderTopWidth: 1,
-    borderTopColor: '#CBD5E1',
+    borderTopColor: 'rgba(26, 32, 44, 0.08)',
+    paddingBottom: 140,
+    paddingTop: 8,
+  },
+  chipsScroll: {
+    marginBottom: 8,
+    flexGrow: 0,
+  },
+  chipsContent: {
+    paddingHorizontal: 16,
+    flexDirection: 'row',
     alignItems: 'center',
   },
-  input: {
+  chipButton: {
+    backgroundColor: 'rgba(243, 246, 250, 0.95)',
+    borderWidth: 1,
+    borderColor: '#C3CAD6',
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  chipText: {
+    fontSize: 13,
+    color: '#334155',
+    fontWeight: '500',
+  },
+  inputBar: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    gap: 8,
+    alignItems: 'center',
+  },
+  textInput: {
     flex: 1,
+    height: 48,
+    borderRadius: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#CBD5E1',
-    borderRadius: 14,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14.5,
-    color: '#1E293B',
-    maxHeight: 100,
+    fontSize: 14,
+    color: '#0F172A',
   },
   sendButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
     backgroundColor: '#2F3B52',
-    borderRadius: 99,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    marginLeft: 8,
-    shadowColor: '#2F3B52',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  sendButtonDisabled: {
+  sendButtonInactive: {
     backgroundColor: '#94A3B8',
   },
-  sendButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  modalBackdrop: {
+
+  // Modal Styles
+  modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -692,46 +696,47 @@ const styles = StyleSheet.create({
   modalCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    padding: 24,
+    padding: 22,
     width: '100%',
     maxWidth: 360,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
   },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#1E293B',
+  modalHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: 6,
   },
-  modalDescription: {
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  modalSub: {
     fontSize: 12.5,
     color: '#64748B',
     marginBottom: 16,
     lineHeight: 17,
   },
-  modalOption: {
+  reportOptionBtn: {
     backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginBottom: 8,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 10,
   },
-  modalOptionText: {
+  reportOptionText: {
     fontSize: 13,
     color: '#1E293B',
     fontWeight: '500',
   },
-  modalCancel: {
-    marginTop: 10,
+  modalCancelBtn: {
     alignItems: 'center',
     paddingVertical: 10,
+    marginTop: 4,
   },
   modalCancelText: {
     fontSize: 14,
-    color: '#64748B',
     fontWeight: '600',
+    color: '#64748B',
   },
 });
