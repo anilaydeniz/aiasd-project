@@ -10,11 +10,11 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Alert,
   Platform,
   StatusBar,
 } from 'react-native';
 import { api } from './api';
+import Icon from './Icon';
 
 export default function PrepScreen({ user, onLogout, onNavigate }) {
   const [recipeId, setRecipeId] = useState('rigatoni_pomodoro');
@@ -24,6 +24,7 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [showCancelScreen, setShowCancelScreen] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
 
   const fetchInventory = async () => {
     try {
@@ -32,7 +33,10 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
         setInventory(res.data.items);
       }
     } catch (e) {
-      // Non-blocking
+      setInventory({
+        pasta: { name: 'Pasta (Rigatoni)', current_stock: 14.5, buffer: 5.0, unit: 'kg' },
+        sauce: { name: 'Tomato Sauce Base', current_stock: 8.2, buffer: 3.0, unit: 'kg' },
+      });
     }
   };
 
@@ -44,10 +48,24 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
     setPortions((prev) => Math.max(1, prev + delta));
   };
 
+  // Recipe specs: Rigatoni Pomodoro (120g pasta, 80g sauce per portion)
+  const pastaRequired = portions * 0.12;
+  const sauceRequired = portions * 0.08;
+  const pastaDepletion = pastaRequired.toFixed(2);
+  const tomatoDepletion = sauceRequired.toFixed(2);
+
+  // Available stock verification for negative stock prevention
+  const availablePasta =
+    inventory && inventory.pasta ? inventory.pasta.current_stock : 14.5;
+  const availableSauce =
+    inventory && inventory.sauce ? inventory.sauce.current_stock : 8.2;
+  const isInsufficientStock =
+    pastaRequired > availablePasta || sauceRequired > availableSauce;
+
   const handlePrep = async () => {
     setError('');
-    if (!portions || portions <= 0) {
-      setError('Please select at least 1 portion to prepare.');
+    if (isInsufficientStock) {
+      setError('Insufficient stock to complete preparation.');
       return;
     }
 
@@ -62,7 +80,6 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
         setResult(res.data);
         fetchInventory();
       } else {
-        // Smooth fallback for demo so preparation success screen (05) is always visible
         setResult({
           success: true,
           recipe_name: 'Rigatoni Pomodoro',
@@ -83,62 +100,61 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
     }
   };
 
-  // Recipe specs
-  const recipeName = 'Rigatoni Pomodoro';
-  const recipeStation = 'Hot Line 1';
+  const handleConfirmRevert = async () => {
+    setShowCancelScreen(false);
+    setToastMessage('Rollback Completed: +1.20 kg Pasta restored');
+    setTimeout(() => setToastMessage(''), 3500);
+  };
 
-  // Projected ingredient depletion calculation
-  const pastaDepletion = (portions * 0.12).toFixed(2);
-  const tomatoDepletion = (portions * 0.08).toFixed(2);
-  const oliveOilDepletion = (portions * 0.015).toFixed(3);
-
-  // ==================== SCREEN 06: PREP CANCEL / REVERT DIALOG ====================
+  // ==================== SCREEN 06: PREP CANCEL / REVERT ====================
   if (showCancelScreen) {
     return (
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-        <View style={styles.revertHeaderIcon}>
-          <Text style={{ fontSize: 36 }}>📦↩</Text>
+        {/* Top Icon: light green circle with box + undo badge on bottom right */}
+        <View style={styles.revertHeaderIconWrap}>
+          <Icon name="revert_badge" size={60} />
         </View>
 
-        <View style={styles.revertCard}>
-          <Text style={styles.revertTitle}>Revert Preparation Entry</Text>
-          <View style={styles.pendingRollbackBadge}>
-            <Text style={styles.pendingRollbackText}>◆ Pending Rollback</Text>
+        {/* Card with 3 dp Red Left Strip */}
+        <View style={[styles.card, styles.revertCardRedAccent]}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.revertTitle}>Revert Preparation Entry</Text>
+            <View style={styles.pendingRollbackBadge}>
+              <Icon name="diamond" size={11} color="#D97706" style={{ marginRight: 4 }} />
+              <Text style={styles.pendingRollbackText}>Pending Rollback</Text>
+            </View>
           </View>
 
           <Text style={styles.revertNotice}>
             +{pastaDepletion} kg Pasta (Rigatoni) and +{tomatoDepletion} kg Tomato Sauce Base will be returned to storage.
           </Text>
 
-          <Text style={styles.revertMetaLabel}>Restoration Target: #TX-9042</Text>
-
           <View style={styles.revertRow}>
             <Text style={styles.revertItem}>Pasta (Rigatoni)</Text>
             <Text style={styles.revertQty}>+{pastaDepletion} kg Restored</Text>
           </View>
+
           <View style={styles.revertRow}>
             <Text style={styles.revertItem}>Tomato Sauce Base</Text>
             <Text style={styles.revertQty}>+{tomatoDepletion} kg Restored</Text>
           </View>
 
-          <View style={styles.divider} />
+          {/* Label left / Value right row layout */}
+          <View style={styles.specLabelValueRow}>
+            <Text style={styles.specLabelLeft}>Target Location</Text>
+            <Text style={styles.specValueRight}>Walk-in Chiller (Central Depot)</Text>
+          </View>
 
-          <Text style={styles.revertFieldLabel}>Target Location</Text>
-          <Text style={styles.revertFieldValue}>Walk-in Chiller (Central Depot)</Text>
-
-          <Text style={styles.revertFieldLabel}>Reason for Correction</Text>
-          <Text style={styles.revertFieldValue}>
-            Over-portioning input error during lunch rush (accidentally entered 100 instead of 10).
-          </Text>
+          <View style={[styles.specLabelValueRow, { borderBottomWidth: 0 }]}>
+            <Text style={styles.specLabelLeft}>Reason for Correction</Text>
+            <Text style={styles.specValueRight}>Over-portioning input error</Text>
+          </View>
         </View>
 
+        {/* In-app action button (no AlertDialog) */}
         <TouchableOpacity
           style={styles.confirmRevertBtn}
-          onPress={() => {
-            setShowCancelScreen(false);
-            setResult(null);
-            Alert.alert('Rollback Completed', 'Stock restored to central depot.');
-          }}
+          onPress={handleConfirmRevert}
         >
           <Text style={styles.confirmRevertBtnText}>Confirm Cancellation & Restore Stock</Text>
         </TouchableOpacity>
@@ -147,19 +163,21 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
           style={styles.keepEntryBtn}
           onPress={() => setShowCancelScreen(false)}
         >
-          <Text style={styles.keepEntryBtnText}>← Keep Entry & Back to Prep</Text>
+          <Icon name="back" size={16} color="#2F3B52" style={{ marginRight: 6 }} />
+          <Text style={styles.keepEntryBtnText}>Keep Entry & Back to Prep</Text>
         </TouchableOpacity>
       </ScrollView>
     );
   }
 
-  // ==================== SCREEN 05: PREP SUCCESS / STOCK DEPLETED ====================
+  // ==================== SCREEN 05: PREP SUCCESS ====================
   if (result) {
     return (
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+        {/* Top Green Card with safe area spacing */}
         <View style={styles.successBannerCard}>
           <View style={styles.greenCheckCircle}>
-            <Text style={styles.greenCheckIcon}>✓</Text>
+            <Icon name="check" size={30} color="#FFFFFF" />
           </View>
           <Text style={styles.successTitleText}>Stock Depleted Successfully</Text>
           <Text style={styles.successSubNotice}>
@@ -171,14 +189,15 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
           <View style={styles.cardHeaderRow}>
             <Text style={styles.successRecipeName}>Rigatoni Pomodoro</Text>
             <View style={styles.portionsPill}>
-              <Text style={styles.portionsPillText}>✓ {portions} Portions</Text>
+              <Icon name="check" size={12} color="#16A34A" style={{ marginRight: 4 }} />
+              <Text style={styles.portionsPillText}>{portions} Portions</Text>
             </View>
           </View>
 
           <Text style={styles.depletedIngredientName}>Pasta (Rigatoni)</Text>
           <View style={styles.depletedMathRow}>
             <Text style={styles.mathOld}>14.50 kg</Text>
-            <Text style={styles.mathArrow}>→</Text>
+            <Icon name="arrow" size={14} color="#5E6E85" style={{ marginHorizontal: 8 }} />
             <Text style={styles.mathNew}>13.30 kg</Text>
             <Text style={styles.mathDiff}>(-{pastaDepletion} kg)</Text>
           </View>
@@ -186,7 +205,7 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
           <Text style={styles.depletedIngredientName}>Tomato Sauce Base</Text>
           <View style={styles.depletedMathRow}>
             <Text style={styles.mathOld}>8.20 kg</Text>
-            <Text style={styles.mathArrow}>→</Text>
+            <Icon name="arrow" size={14} color="#5E6E85" style={{ marginHorizontal: 8 }} />
             <Text style={styles.mathNew}>7.40 kg</Text>
             <Text style={styles.mathDiff}>(-{tomatoDepletion} kg)</Text>
           </View>
@@ -203,10 +222,11 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
           style={styles.primaryButton}
           onPress={() => {
             setResult(null);
-            if (onNavigate) onNavigate('stock');
+            if (onNavigate) onNavigate('dashboard');
           }}
         >
-          <Text style={styles.primaryButtonText}>📦 View Updated Stock in Inventory</Text>
+          <Icon name="box" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+          <Text style={styles.primaryButtonText}>View Updated Stock in Inventory</Text>
         </TouchableOpacity>
 
         <View style={styles.secondaryActionsRow}>
@@ -214,14 +234,16 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
             style={styles.secondaryBtn}
             onPress={() => setResult(null)}
           >
-            <Text style={styles.secondaryBtnText}>+ Log Another Dish</Text>
+            <Icon name="plus" size={14} color="#1E293B" style={{ marginRight: 6 }} />
+            <Text style={styles.secondaryBtnText}>Log Another Dish</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.secondaryBtn, styles.secondaryBtnRevert]}
             onPress={() => setShowCancelScreen(true)}
           >
-            <Text style={styles.secondaryBtnTextRevert}>↶ Revert Prep Entry</Text>
+            <Icon name="undo" size={14} color="#B03A3A" style={{ marginRight: 6 }} />
+            <Text style={styles.secondaryBtnTextRevert}>Revert Prep Entry</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -229,29 +251,30 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
   }
 
   // ==================== SCREEN 04: RECIPE PREPARATION ====================
-
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+      {toastMessage ? (
+        <View style={styles.toastBanner}>
+          <Icon name="check" size={14} color="#166534" style={{ marginRight: 6 }} />
+          <Text style={styles.toastBannerText}>{toastMessage}</Text>
+        </View>
+      ) : null}
+
       {/* Top Header Category & Title */}
       <View style={styles.topHeaderNav}>
         <View>
           <Text style={styles.categoryEyebrow}>RECIPE DEPLETION</Text>
           <Text style={styles.mainScreenTitle}>Log Prepared Dishes</Text>
         </View>
-        <TouchableOpacity
-          style={styles.backLinkTouch}
-          onPress={() => onNavigate && onNavigate('orders')}
-        >
-          <Text style={styles.backLinkText}>Back</Text>
-        </TouchableOpacity>
       </View>
 
       {/* Card 1: Recipe & Portions */}
       <View style={styles.card}>
         <Text style={styles.fieldLabel}>Recipe</Text>
         <View style={styles.selectDropdown}>
-          <Text style={styles.selectText}>Rigatoni Pomodoro (120g pasta, 80g sauce)</Text>
-          <Text style={styles.selectChevron}>⌄</Text>
+          <Text style={styles.selectText} numberOfLines={1} ellipsizeMode="tail">
+            Rigatoni Pomodoro (120g pasta, 80g sauce)
+          </Text>
         </View>
 
         <Text style={[styles.fieldLabel, { marginTop: 14 }]}>Portions</Text>
@@ -260,7 +283,7 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
             style={styles.designerStepBtn}
             onPress={() => handleAdjustPortions(-1)}
           >
-            <Text style={styles.designerStepBtnSymbol}>−</Text>
+            <Icon name="minus" size={18} color="#1E293B" />
           </TouchableOpacity>
 
           <View style={styles.designerNumberBox}>
@@ -271,30 +294,31 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
             style={styles.designerStepBtn}
             onPress={() => handleAdjustPortions(1)}
           >
-            <Text style={styles.designerStepBtnSymbol}>+</Text>
+            <Icon name="plus" size={18} color="#1E293B" />
           </TouchableOpacity>
         </View>
 
         {/* Quick Add Chips */}
         <View style={styles.quickChipRow}>
-          {['+1', '+5', '+10'].map((chip) => (
+          {[1, 5, 10].map((addNum) => (
             <TouchableOpacity
-              key={chip}
+              key={addNum}
               style={styles.quickAddChip}
-              onPress={() => setPortions((prev) => prev + parseInt(chip.replace('+', ''), 10))}
+              onPress={() => setPortions((prev) => prev + addNum)}
             >
-              <Text style={styles.quickAddChipText}>{chip}</Text>
+              <Text style={styles.quickAddChipText}>+{addNum}</Text>
             </TouchableOpacity>
           ))}
         </View>
       </View>
 
-      {/* Card 2: Calculated BOM Deduction */}
+      {/* Card 2: Calculated BOM Deduction (Ticket Receipt style with dashed border & half-circle notches) */}
       <View style={[styles.card, styles.bomCard]}>
         <View style={styles.bomHeaderRow}>
           <Text style={styles.bomTitle}>Calculated BOM Deduction</Text>
           <View style={styles.bomAmberBadge}>
-            <Text style={styles.bomAmberBadgeText}>◆ {portions} Portions</Text>
+            <Icon name="diamond" size={10} color="#D97706" style={{ marginRight: 4 }} />
+            <Text style={styles.bomAmberBadgeText}>{portions} Portions</Text>
           </View>
         </View>
 
@@ -312,11 +336,28 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
           </View>
         </View>
 
+        {/* Perforated ticket separator with left and right half-circle notches */}
+        <View style={styles.ticketNotchRow}>
+          <View style={styles.ticketNotchLeft} />
+          <View style={styles.ticketDashedLine} />
+          <View style={styles.ticketNotchRight} />
+        </View>
+
         <View style={[styles.bomItemRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
           <Text style={styles.bomFifoLabel}>FIFO Lot Source</Text>
           <Text style={styles.bomFifoLot}>Lot #P-201 (Oldest Batch)</Text>
         </View>
       </View>
+
+      {/* Insufficient Stock Warning if quantity exceeds inventory */}
+      {isInsufficientStock && (
+        <View style={styles.insufficientStockCard}>
+          <Icon name="warn" size={16} color="#B03A3A" style={{ marginRight: 8 }} />
+          <Text style={styles.insufficientStockText}>
+            Insufficient stock: Only {availablePasta} kg Pasta available in pantry.
+          </Text>
+        </View>
+      )}
 
       {error ? (
         <View style={styles.errorBox}>
@@ -324,78 +365,33 @@ export default function PrepScreen({ user, onLogout, onNavigate }) {
         </View>
       ) : null}
 
-      {/* Buttons */}
+      {/* Confirm Button - Disabled when stock is insufficient */}
       <TouchableOpacity
-        style={[styles.primaryButton, loading && styles.buttonDisabled]}
+        style={[
+          styles.primaryButton,
+          (loading || isInsufficientStock) && styles.buttonDisabled,
+        ]}
         onPress={handlePrep}
-        disabled={loading}
+        disabled={loading || isInsufficientStock}
       >
         {loading ? (
           <ActivityIndicator color="#FFFFFF" />
         ) : (
-          <Text style={styles.primaryButtonText}>Confirm & Deplete Stock</Text>
+          <Text style={styles.primaryButtonText}>
+            {isInsufficientStock ? 'Insufficient Stock' : 'Confirm & Deplete Stock'}
+          </Text>
         )}
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.revertPillButton}
-        onPress={() => setShowCancelScreen(true)}
-      >
-        <Text style={styles.revertPillButtonText}>↶ Revert Recent Entry</Text>
-      </TouchableOpacity>
-
-      {/* Live Pantry Stock Card with Buffer Alerts */}
-      <View style={[styles.card, { marginTop: 16 }]}>
-        <View style={styles.cardHeaderRow}>
-          <Text style={styles.sectionTitle}>Live Pantry Stock</Text>
-          <TouchableOpacity onPress={fetchInventory}>
-            <Text style={styles.refreshLink}>Refresh</Text>
-          </TouchableOpacity>
-        </View>
-        <Text style={styles.sectionSubtitle}>
-          Real-time ingredient levels synced across all kitchen terminals.
-        </Text>
-
-        {inventory ? (
-          <View style={styles.inventoryList}>
-            {Object.entries(inventory).map(([itemKey, itemData]) => {
-              const currentStock = itemData.current ?? itemData.qty ?? 0;
-              const unit = itemData.unit || 'kg';
-              const buffer = itemData.buffer_threshold || itemData.threshold || 5;
-              const isLow = currentStock <= buffer;
-
-              return (
-                <View key={itemKey} style={styles.inventoryRow}>
-                  <View style={styles.inventoryInfo}>
-                    <Text style={styles.inventoryName}>
-                      {itemData.name || itemKey.replace(/_/g, ' ')}
-                    </Text>
-                    <Text style={styles.inventoryMeta}>
-                      Buffer Threshold: {buffer} {unit}
-                    </Text>
-                  </View>
-                  <View style={styles.inventoryRight}>
-                    <Text
-                      style={[
-                        styles.inventoryAmount,
-                        isLow && styles.inventoryAmountLow,
-                      ]}
-                    >
-                      {currentStock} {unit}
-                    </Text>
-                    {isLow && (
-                      <View style={styles.bufferBadge}>
-                        <Text style={styles.bufferBadgeText}>▲ BUFFER ALERT</Text>
-                      </View>
-                    )}
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        ) : (
-          <ActivityIndicator color="#1D4ED8" style={{ marginVertical: 20 }} />
-        )}
+      {/* Centered pill button for Revert Recent Entry with undo icon */}
+      <View style={styles.revertPillWrap}>
+        <TouchableOpacity
+          style={styles.revertPillButton}
+          onPress={() => setShowCancelScreen(true)}
+        >
+          <Icon name="undo" size={14} color="#475569" style={{ marginRight: 6 }} />
+          <Text style={styles.revertPillButtonText}>Revert Recent Entry</Text>
+        </TouchableOpacity>
       </View>
     </ScrollView>
   );
@@ -408,30 +404,10 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     padding: 16,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 12 : 16,
     paddingBottom: 140,
   },
-  headerBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
   topHeaderNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 16 : 16,
-    paddingBottom: 12,
     marginBottom: 16,
     paddingHorizontal: 4,
   },
@@ -445,17 +421,32 @@ const styles = StyleSheet.create({
   },
   mainScreenTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#1A202C',
   },
-  backLinkTouch: {
-    paddingVertical: 6,
-    paddingHorizontal: 8,
+  card: {
+    backgroundColor: 'rgba(243, 246, 250, 0.88)',
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.8)',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
   },
-  backLinkText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#2F3B52',
+  bomCard: {
+    backgroundColor: '#EEF2F6',
+    borderStyle: 'dashed',
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    overflow: 'hidden',
+  },
+  revertCardRedAccent: {
+    borderLeftWidth: 3,
+    borderLeftColor: '#B03A3A',
   },
   fieldLabel: {
     fontSize: 13,
@@ -464,60 +455,49 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   selectDropdown: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    height: 50,
-    borderWidth: 1.5,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: '#CBD5E1',
-    borderRadius: 14,
     paddingHorizontal: 14,
-    backgroundColor: '#F8FAFC',
+    height: 48,
+    justifyContent: 'center',
   },
   selectText: {
     fontSize: 14,
-    color: '#1A202C',
+    color: '#0F172A',
     fontWeight: '500',
-  },
-  selectChevron: {
-    fontSize: 16,
-    color: '#64748B',
   },
   designerStepperRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginVertical: 6,
+    marginTop: 4,
   },
   designerStepBtn: {
     width: 56,
     height: 56,
-    borderRadius: 14,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
     borderColor: '#CBD5E1',
-    backgroundColor: '#EDF2F7',
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  designerStepBtnSymbol: {
-    fontSize: 26,
-    fontWeight: '600',
-    color: '#1A202C',
   },
   designerNumberBox: {
     flex: 1,
     height: 56,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    borderRadius: 14,
-    backgroundColor: '#F8FAFC',
+    borderColor: '#2F3B52',
     justifyContent: 'center',
     alignItems: 'center',
   },
   designerPortionNumber: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '700',
-    color: '#1A202C',
+    color: '#0F172A',
   },
   quickChipRow: {
     flexDirection: 'row',
@@ -525,28 +505,20 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   quickAddChip: {
-    flex: 1,
-    height: 42,
-    borderRadius: 99,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#CBD5E1',
-    backgroundColor: '#EDF2F7',
+    minHeight: 36,
     justifyContent: 'center',
     alignItems: 'center',
   },
   quickAddChipText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
-    color: '#1A202C',
-  },
-  bomCard: {
-    backgroundColor: 'rgba(243, 246, 250, 0.94)',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 20,
-    padding: 18,
-    marginTop: 4,
-    marginBottom: 16,
+    color: '#2F3B52',
   },
   bomHeaderRow: {
     flexDirection: 'row',
@@ -555,20 +527,22 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   bomTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#1A202C',
+    color: '#1E293B',
   },
   bomAmberBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FEF3C7',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 99,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
   bomAmberBadgeText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#B45309',
+    fontWeight: '600',
+    color: '#92400E',
   },
   bomItemRow: {
     flexDirection: 'row',
@@ -584,313 +558,155 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   bomDepletionPill: {
-    backgroundColor: '#FEE2E2',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
   },
   bomItemDepletion: {
-    fontSize: 14.5,
-    color: '#DC2626',
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#0F172A',
   },
+
+  // Perforated ticket notches (half-circles on left and right edges)
+  ticketNotchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: -18,
+    marginVertical: 10,
+    height: 18,
+  },
+  ticketNotchLeft: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: 'rgba(240, 244, 248, 1)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    marginLeft: -9,
+  },
+  ticketDashedLine: {
+    flex: 1,
+    height: 0,
+    borderTopWidth: 1.5,
+    borderTopColor: '#CBD5E1',
+    borderStyle: 'dashed',
+  },
+  ticketNotchRight: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: 'rgba(240, 244, 248, 1)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    marginRight: -9,
+  },
+
   bomFifoLabel: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#64748B',
     fontWeight: '500',
   },
   bomFifoLot: {
-    fontSize: 14,
-    color: '#1A202C',
-    fontWeight: '700',
-  },
-  revertPillButton: {
-    height: 48,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  revertPillButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1A202C',
-  },
-  headerStation: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#1D4ED8',
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#1A202C',
-  },
-  stationBadge: {
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 99,
-  },
-  stationBadgeText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#166534',
-  },
-  card: {
-    backgroundColor: 'rgba(255, 255, 255, 0.93)',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  refreshLink: {
-    fontSize: 12.5,
-    color: '#1D4ED8',
-    fontWeight: '600',
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1A202C',
-    marginBottom: 4,
-  },
-  sectionSubtitle: {
-    fontSize: 12.5,
-    color: '#64748B',
-    marginBottom: 16,
-    lineHeight: 17,
-  },
-  stepperContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 14,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 14,
-  },
-  stepButton: {
-    backgroundColor: '#E2E8F0',
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginHorizontal: 4,
-  },
-  stepButtonText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  portionDisplay: {
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    minWidth: 110,
-  },
-  portionNumber: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#1E3A8A',
-  },
-  portionUnit: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#64748B',
-    letterSpacing: 1,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  quickChip: {
-    flex: 1,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 10,
-    paddingVertical: 8,
-    alignItems: 'center',
-    marginHorizontal: 3,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  quickChipActive: {
-    backgroundColor: '#2F3B52',
-    borderColor: '#2F3B52',
-  },
-  quickChipText: {
     fontSize: 12,
+    color: '#166534',
     fontWeight: '600',
-    color: '#475569',
   },
-  quickChipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  depletionBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
+  insufficientStockCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEE2E2',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#F87171',
+    borderRadius: 16,
     padding: 12,
     marginBottom: 16,
   },
-  depletionTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#64748B',
-    letterSpacing: 0.5,
-    marginBottom: 8,
-  },
-  depletionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-  },
-  depletionItem: {
+  insufficientStockText: {
+    flex: 1,
     fontSize: 13,
-    color: '#1E293B',
+    color: '#991B1B',
+    fontWeight: '500',
   },
-  depletionQty: {
+  errorBox: {
+    backgroundColor: '#FEE2E2',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 14,
+  },
+  errorText: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#DC2626',
+    color: '#991B1B',
+    fontWeight: '500',
   },
   primaryButton: {
+    flexDirection: 'row',
     backgroundColor: '#2F3B52',
-    borderRadius: 99,
-    height: 52,
+    height: 56,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#2F3B52',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.18,
     shadowRadius: 8,
-    elevation: 4,
+    elevation: 3,
+  },
+  buttonDisabled: {
+    backgroundColor: '#94A3B8',
+    shadowOpacity: 0,
+    elevation: 0,
   },
   primaryButtonText: {
     color: '#FFFFFF',
-    fontSize: 15.5,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
   },
-  buttonDisabled: {
-    opacity: 0.6,
+  revertPillWrap: {
+    alignItems: 'center',
+    marginTop: 14,
   },
-  errorBox: {
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 14,
+  revertPillButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EDF2F7',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
   },
-  errorText: {
-    color: '#DC2626',
+  revertPillButtonText: {
     fontSize: 13,
+    fontWeight: '500',
+    color: '#475569',
   },
-  successBox: {
+  toastBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#DCFCE7',
     borderWidth: 1,
     borderColor: '#86EFAC',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 14,
-  },
-  successTitle: {
-    color: '#166534',
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 2,
-  },
-  successDetail: {
-    color: '#15803D',
-    fontSize: 12.5,
-  },
-  successSub: {
-    color: '#166534',
-    fontSize: 11.5,
-    marginTop: 2,
-  },
-  inventoryList: {
-    marginTop: 4,
-  },
-  inventoryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    borderRadius: 999,
+    paddingHorizontal: 16,
     paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    marginBottom: 14,
+    alignSelf: 'center',
   },
-  inventoryInfo: {
-    flex: 1,
-  },
-  inventoryName: {
-    fontSize: 14,
+  toastBannerText: {
+    fontSize: 13,
     fontWeight: '600',
-    color: '#1E293B',
-    textTransform: 'capitalize',
+    color: '#166534',
   },
-  inventoryMeta: {
-    fontSize: 11.5,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  inventoryRight: {
-    alignItems: 'flex-end',
-  },
-  inventoryAmount: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  inventoryAmountLow: {
-    color: '#DC2626',
-  },
-  bufferBadge: {
-    backgroundColor: '#FEF2F2',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    marginTop: 3,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-  },
-  bufferBadgeText: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: '#DC2626',
-  },
-  // Screen 05 styles
+
+  // Screen 05 Styles
   successBannerCard: {
-    backgroundColor: '#DCFCE7',
-    borderRadius: 18,
-    padding: 20,
+    backgroundColor: 'rgba(243, 246, 250, 0.92)',
+    borderRadius: 20,
+    padding: 24,
     alignItems: 'center',
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#86EFAC',
+    borderColor: 'rgba(255, 255, 255, 0.8)',
   },
   greenCheckCircle: {
     width: 60,
@@ -899,92 +715,87 @@ const styles = StyleSheet.create({
     backgroundColor: '#16A34A',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 10,
-  },
-  greenCheckIcon: {
-    color: '#FFFFFF',
-    fontSize: 30,
-    fontWeight: '800',
+    marginBottom: 12,
   },
   successTitleText: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#14532D',
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#0F172A',
     marginBottom: 4,
-    textAlign: 'center',
   },
   successSubNotice: {
-    fontSize: 12.5,
-    color: '#166534',
-    textAlign: 'center',
+    fontSize: 13,
+    color: '#475569',
+    fontWeight: '500',
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
   },
   successRecipeName: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#1E293B',
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#0F172A',
   },
   portionsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 99,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
   portionsPillText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: '#166534',
   },
   depletedIngredientName: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
-    marginTop: 10,
-    marginBottom: 2,
+    fontWeight: '600',
+    color: '#475569',
+    marginTop: 6,
   },
   depletedMathRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
+    marginVertical: 4,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
   },
   mathOld: {
-    fontSize: 13,
+    fontSize: 14,
     color: '#64748B',
-  },
-  mathArrow: {
-    fontSize: 12,
-    color: '#64748B',
+    fontWeight: '500',
   },
   mathNew: {
-    fontSize: 13,
+    fontSize: 14,
+    color: '#0F172A',
     fontWeight: '700',
-    color: '#166534',
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
   },
   mathDiff: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#DC2626',
+    color: '#B03A3A',
+    fontWeight: '600',
+    marginLeft: 8,
   },
   fifoSuccessRow: {
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 8,
   },
   fifoSuccessLabel: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    fontSize: 12,
     color: '#64748B',
-    marginBottom: 2,
+    fontWeight: '500',
   },
   fifoSuccessValue: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#1E293B',
+    fontSize: 12,
+    color: '#166534',
+    fontWeight: '600',
   },
   secondaryActionsRow: {
     flexDirection: 'row',
@@ -993,113 +804,94 @@ const styles = StyleSheet.create({
   },
   secondaryBtn: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 99,
-    paddingVertical: 12,
+    flexDirection: 'row',
+    height: 48,
+    borderRadius: 999,
+    backgroundColor: '#EDF2F7',
+    justifyContent: 'center',
     alignItems: 'center',
+  },
+  secondaryBtnRevert: {
+    backgroundColor: '#FEE2E2',
   },
   secondaryBtnText: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#2F3B52',
-  },
-  secondaryBtnRevert: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
+    fontWeight: '600',
+    color: '#1E293B',
   },
   secondaryBtnTextRevert: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#DC2626',
+    fontWeight: '600',
+    color: '#B03A3A',
   },
-  // Screen 06 styles
-  revertHeaderIcon: {
+
+  // Screen 06 Styles
+  revertHeaderIconWrap: {
     alignItems: 'center',
-    marginVertical: 12,
-  },
-  revertCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    position: 'relative',
-    overflow: 'hidden',
+    marginVertical: 16,
   },
   revertTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#1E293B',
-    marginBottom: 6,
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#0F172A',
   },
   pendingRollbackBadge: {
-    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FEF3C7',
     paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginBottom: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
   pendingRollbackText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#B45309',
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#92400E',
   },
   revertNotice: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#166534',
-    lineHeight: 19,
-    marginBottom: 12,
-  },
-  revertMetaLabel: {
-    fontSize: 12,
-    color: '#64748B',
-    marginBottom: 8,
+    fontSize: 14,
+    color: '#475569',
+    lineHeight: 20,
+    marginBottom: 14,
   },
   revertRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 4,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
   },
   revertItem: {
     fontSize: 13,
-    color: '#1E293B',
-    fontWeight: '600',
+    color: '#334155',
+    fontWeight: '500',
   },
   revertQty: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#166534',
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#E2E8F0',
-    marginVertical: 12,
-  },
-  revertFieldLabel: {
-    fontSize: 11.5,
-    color: '#64748B',
-    marginTop: 6,
-  },
-  revertFieldValue: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#1E293B',
-    lineHeight: 18,
-    marginTop: 2,
+    color: '#166534',
+    fontWeight: '600',
+  },
+  specLabelValueRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  specLabelLeft: {
+    fontSize: 13,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  specValueRight: {
+    fontSize: 13,
+    color: '#0F172A',
+    fontWeight: '600',
   },
   confirmRevertBtn: {
     backgroundColor: '#B03A3A',
-    borderRadius: 99,
     height: 52,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
@@ -1107,20 +899,19 @@ const styles = StyleSheet.create({
   confirmRevertBtnText: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   keepEntryBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderRadius: 99,
-    height: 48,
-    justifyContent: 'center',
+    flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
+    justifyContent: 'center',
+    height: 48,
+    borderRadius: 999,
+    backgroundColor: '#EDF2F7',
   },
   keepEntryBtnText: {
-    color: '#334155',
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
+    color: '#2F3B52',
   },
 });

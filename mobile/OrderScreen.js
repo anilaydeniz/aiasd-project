@@ -14,6 +14,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { api } from './api';
+import Icon from './Icon';
 
 export default function OrderScreen({ user, onNavigate, onLogout }) {
   const [orders, setOrders] = useState([]);
@@ -37,9 +38,9 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
             item_name: 'Cooking Cream 35%',
             current_stock: 3.5,
             unit: 'L',
-            reorder_qty: 25,
-            supplier: 'Metro Food Wholesale Ltd.',
-            estimated_cost: '85.00',
+            reorder_qty: 20,
+            supplier: 'Wholesale Dairy & Produce Logistics Ltd.',
+            estimated_cost: '76.00',
           },
         ]);
       }
@@ -51,9 +52,9 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
           item_name: 'Cooking Cream 35%',
           current_stock: 3.5,
           unit: 'L',
-          reorder_qty: 25,
-          supplier: 'Metro Food Wholesale Ltd.',
-          estimated_cost: '85.00',
+          reorder_qty: 20,
+          supplier: 'Wholesale Dairy & Produce Logistics Ltd.',
+          estimated_cost: '76.00',
         },
       ]);
     } finally {
@@ -95,9 +96,10 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
   if (dispatchResult) {
     return (
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+        {/* Top Green Card with safe area spacing */}
         <View style={styles.dispatchedBannerCard}>
           <View style={styles.greenCheckCircle}>
-            <Text style={styles.greenCheckIcon}>✓</Text>
+            <Icon name="check" size={30} color="#FFFFFF" />
           </View>
           <Text style={styles.dispatchedHeading}>Purchase Order Dispatched</Text>
           <Text style={styles.dispatchedNotice}>
@@ -105,16 +107,19 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
           </Text>
         </View>
 
-        <View style={styles.orderCard}>
+        {/* Confirmed Order Card with 3 dp Green Left Strip */}
+        <View style={[styles.orderCard, styles.orderCardGreenAccent]}>
           <View style={styles.orderHeaderRow}>
             <Text style={styles.poNumber}>
               {dispatchResult.po_id ? `${dispatchResult.po_id} Confirmed` : 'PO-2026-041 Confirmed'}
             </Text>
             <View style={styles.dispatchedPill}>
-              <Text style={styles.dispatchedPillText}>✓ Dispatched</Text>
+              <Icon name="check" size={12} color="#16A34A" style={{ marginRight: 4 }} />
+              <Text style={styles.dispatchedPillText}>Dispatched</Text>
             </View>
           </View>
 
+          {/* Stepper tracking row */}
           <View style={styles.stepTrackRow}>
             <View style={styles.stepTrackNode}>
               <View style={styles.trackDotGreen} />
@@ -141,17 +146,20 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
 
           <View style={styles.confirmFieldRow}>
             <Text style={styles.confirmFieldLabel}>Item</Text>
-            <Text style={styles.confirmFieldValueBold}>20.0 L Cooking Cream (4 × 5L)</Text>
+            <Text style={styles.confirmFieldValueBold}>20.0 L Cooking Cream (4 crates x 5L)</Text>
           </View>
 
           <View style={styles.confirmFieldRow}>
             <Text style={styles.confirmFieldLabel}>Total</Text>
-            <Text style={styles.confirmFieldValueBold}>76.00 € / 2,650 TL</Text>
+            <Text style={styles.confirmFieldValueBold}>76.00 EUR / 2,650 TL</Text>
           </View>
 
           <View style={[styles.confirmFieldRow, { borderBottomWidth: 0 }]}>
             <Text style={styles.confirmFieldLabel}>Status</Text>
-            <Text style={styles.confirmStatusGreen}>✓ Awaiting Dock Intake</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Icon name="check" size={14} color="#16A34A" style={{ marginRight: 4 }} />
+              <Text style={styles.confirmStatusGreen}>Awaiting Dock Intake</Text>
+            </View>
           </View>
         </View>
 
@@ -159,15 +167,17 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
           style={styles.dispatchButton}
           onPress={() => {
             setDispatchResult(null);
-            if (onNavigate) onNavigate('stock');
+            if (onNavigate) onNavigate('prep');
           }}
         >
-          <Text style={styles.dispatchButtonText}>📦 Return to Live Inventory</Text>
+          <Icon name="box" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+          <Text style={styles.dispatchButtonText}>Return to Live Inventory</Text>
         </TouchableOpacity>
       </ScrollView>
     );
   }
 
+  // ==================== SCREEN 10: PURCHASE ORDERS ====================
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       {/* Top Header Category & Title */}
@@ -176,18 +186,13 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
           <Text style={styles.categoryEyebrow}>PROCUREMENT</Text>
           <Text style={styles.mainScreenTitle}>Purchase Orders</Text>
         </View>
-        <TouchableOpacity
-          style={styles.backLinkTouch}
-          onPress={() => (onLogout ? onLogout() : onNavigate && onNavigate('prep'))}
-        >
-          <Text style={styles.backLinkText}>Dashboard</Text>
-        </TouchableOpacity>
       </View>
 
       {/* Amber Auto-Draft Badge */}
       <View style={styles.autoDraftBadgeWrap}>
         <View style={styles.autoDraftBadge}>
-          <Text style={styles.autoDraftBadgeText}>◆ 1 Auto-Draft</Text>
+          <Icon name="diamond" size={12} color="#D97706" style={{ marginRight: 5 }} />
+          <Text style={styles.autoDraftBadgeText}>1 Auto-Draft</Text>
         </View>
       </View>
 
@@ -197,7 +202,7 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
         </View>
       ) : null}
 
-      {/* Main Replenishment Card matching 10_Tedarik_Siparis_Listesi.png */}
+      {/* Main Replenishment Card with Ticket Notches, Dashed Edge & 3 dp Amber Left Strip */}
       <View style={[styles.orderCard, styles.orderCardAmberAccent]}>
         <View style={styles.orderHeaderRow}>
           <View style={{ flex: 1, marginRight: 8 }}>
@@ -207,7 +212,8 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
             </Text>
           </View>
           <View style={styles.urgentBreachPill}>
-            <Text style={styles.urgentBreachPillText}>▲ Urgent Buffer Breach</Text>
+            <Icon name="warn" size={12} color="#B03A3A" style={{ marginRight: 4 }} />
+            <Text style={styles.urgentBreachPillText}>Urgent Buffer Breach</Text>
           </View>
         </View>
 
@@ -215,56 +221,67 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
           Triggered by: Cooking Cream 35% dropping below 5.0 L safety buffer.
         </Text>
 
-        <View style={styles.specBox}>
-          <View style={styles.specRow}>
-            <Text style={styles.specLabel}>Order Item</Text>
-            <Text style={styles.specValueBold}>Cooking Cream 35% (Dairy)</Text>
-          </View>
-          <View style={styles.specRow}>
-            <Text style={styles.specLabel}>Current Stock</Text>
-            <Text style={styles.specValueDanger}>3.50 L (Deficit: -1.50 L)</Text>
-          </View>
-          <View style={styles.specRow}>
-            <Text style={styles.specLabel}>Quantity Ordered</Text>
-            <Text style={styles.specValueBold}>4 crates × 5L (20.0 Liters)</Text>
-          </View>
+        {/* Clean rows directly in card without framed inner box */}
+        <View style={styles.specRow}>
+          <Text style={styles.specLabel}>Order Item</Text>
+          <Text style={styles.specValueBold}>Cooking Cream 35% (Dairy)</Text>
         </View>
 
-        {/* Dashed Separator Line */}
-        <View style={styles.dashedTicketLine} />
+        <View style={styles.specRow}>
+          <Text style={styles.specLabel}>Current Stock</Text>
+          <Text style={styles.specValueDanger}>3.50 L (Deficit: -1.50 L)</Text>
+        </View>
+
+        <View style={styles.specRow}>
+          <Text style={styles.specLabel}>Quantity Ordered</Text>
+          <Text style={styles.specValueBold}>4 crates x 5L (20.0 Liters)</Text>
+        </View>
+
+        {/* Perforated ticket separator with left and right half-circle notches */}
+        <View style={styles.ticketNotchRow}>
+          <View style={styles.ticketNotchLeft} />
+          <View style={styles.ticketDashedLine} />
+          <View style={styles.ticketNotchRight} />
+        </View>
 
         <View style={styles.deliveryRow}>
           <Text style={styles.deliveryLabel}>Delivery Window</Text>
           <View style={styles.deliveryBadge}>
-            <Text style={styles.deliveryBadgeText}>✓ Tomorrow 08:30 (Prep Shift)</Text>
+            <Icon name="clock" size={12} color="#166534" style={{ marginRight: 4 }} />
+            <Text style={styles.deliveryBadgeText}>Tomorrow 08:30 (Prep Shift)</Text>
           </View>
         </View>
       </View>
 
-      {/* Estimated Total & Dispatch Action */}
-      <View style={styles.stickyActionCard}>
-        <View style={styles.totalRowWrap}>
-          <Text style={styles.totalLabelSmall}>Estimated Total</Text>
-          <View style={styles.totalPriceWrap}>
-            <Text style={styles.totalEuro}>76.00 €</Text>
-            <Text style={styles.totalTl}>2,650 TL</Text>
-          </View>
+      {/* Estimated Total directly on background (not in a card) */}
+      <View style={styles.totalRowDirect}>
+        <Text style={styles.totalLabelSmall}>Estimated Total</Text>
+        <View style={styles.totalPriceWrap}>
+          <Text style={styles.totalEuro}>76.00 EUR</Text>
+          <Text style={styles.totalTl}>2,650 TL</Text>
         </View>
+      </View>
 
-        <TouchableOpacity
-          style={[styles.dispatchButton, actionLoading['PO-2026-041'] && styles.buttonDisabled]}
-          onPress={() => handleDispatch('PO-2026-041')}
-          disabled={actionLoading['PO-2026-041']}
-        >
-          {actionLoading['PO-2026-041'] ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
+      {/* Dispatch Action Button with paper plane SVG */}
+      <TouchableOpacity
+        style={[
+          styles.dispatchButton,
+          actionLoading['PO-2026-041'] && styles.buttonDisabled,
+        ]}
+        onPress={() => handleDispatch('PO-2026-041')}
+        disabled={actionLoading['PO-2026-041']}
+      >
+        {actionLoading['PO-2026-041'] ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <>
+            <Icon name="chat_send" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
             <Text style={styles.dispatchButtonText}>
-              ✈ Dispatch Purchase Order to Supplier
+              Dispatch Purchase Order to Supplier
             </Text>
-          )}
-        </TouchableOpacity>
-      </View>
+          </>
+        )}
+      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -276,31 +293,11 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     padding: 16,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 12 : 16,
     paddingBottom: 140,
   },
-  headerBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
   topHeaderNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 16 : 16,
-    paddingBottom: 12,
-    marginBottom: 12,
+    marginBottom: 14,
     paddingHorizontal: 4,
   },
   categoryEyebrow: {
@@ -309,225 +306,112 @@ const styles = StyleSheet.create({
     color: '#475569',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    marginBottom: 2,
+    marginBottom: 3,
   },
   mainScreenTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#1A202C',
-  },
-  backLinkTouch: {
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-  },
-  backLinkText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#2F3B52',
   },
   autoDraftBadgeWrap: {
-    alignItems: 'flex-start',
-    marginBottom: 10,
-    paddingHorizontal: 4,
+    marginBottom: 12,
   },
   autoDraftBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FEF3C7',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 99,
-  },
-  autoDraftBadgeText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#B45309',
-  },
-  orderCardAmberAccent: {
-    borderLeftWidth: 4,
-    borderLeftColor: '#D97706',
-  },
-  poNumberEyebrow: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#475569',
-    textTransform: 'uppercase',
-    marginBottom: 2,
-  },
-  supplierTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1A202C',
-  },
-  urgentBreachPill: {
-    backgroundColor: '#FEE2E2',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 99,
     alignSelf: 'flex-start',
-  },
-  urgentBreachPillText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#991B1B',
-  },
-  dashedTicketLine: {
-    borderTopWidth: 1.5,
-    borderTopColor: '#CBD5E1',
-    borderStyle: 'dashed',
-    marginVertical: 12,
-  },
-  deliveryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 2,
-  },
-  deliveryLabel: {
-    fontSize: 13.5,
-    color: '#475569',
-    fontWeight: '500',
-  },
-  deliveryBadge: {
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 99,
-  },
-  deliveryBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#166534',
-  },
-  stickyActionCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 18,
-    padding: 16,
-    marginTop: 16,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  totalRowWrap: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  totalLabelSmall: {
-    fontSize: 13.5,
-    color: '#475569',
-    fontWeight: '500',
-  },
-  totalPriceWrap: {
-    alignItems: 'flex-end',
-  },
-  totalEuro: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#1A202C',
-  },
-  totalTl: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  headerStation: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#1D4ED8',
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#1A202C',
-  },
-  refreshBadge: {
-    backgroundColor: '#EFF6FF',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderRadius: 999,
   },
-  refreshBadgeText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#1D4ED8',
+  autoDraftBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#92400E',
+  },
+  errorBox: {
+    backgroundColor: '#FEE2E2',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 14,
+  },
+  errorText: {
+    fontSize: 13,
+    color: '#991B1B',
+    fontWeight: '500',
   },
   orderCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.93)',
-    borderRadius: 18,
+    backgroundColor: 'rgba(243, 246, 250, 0.88)',
+    borderRadius: 20,
     padding: 18,
     marginBottom: 16,
-    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderWidth: 1.5,
     borderColor: '#CBD5E1',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
     elevation: 3,
+    overflow: 'hidden',
+  },
+  orderCardAmberAccent: {
+    borderLeftWidth: 3,
+    borderLeftColor: '#D97706',
+    borderLeftStyle: 'solid',
+  },
+  orderCardGreenAccent: {
+    borderLeftWidth: 3,
+    borderLeftColor: '#16A34A',
+    borderLeftStyle: 'solid',
   },
   orderHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 10,
+    marginBottom: 8,
+  },
+  poNumberEyebrow: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#D97706',
+    letterSpacing: 0.5,
+    marginBottom: 2,
   },
   poNumber: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#1A202C',
+    color: '#0F172A',
   },
-  poDate: {
-    fontSize: 11.5,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  statusPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 99,
-  },
-  statusPending: {
-    backgroundColor: '#FEF3C7',
-  },
-  statusDispatched: {
-    backgroundColor: '#DCFCE7',
-  },
-  statusPillText: {
-    fontSize: 10.5,
+  supplierTitle: {
+    fontSize: 15,
     fontWeight: '700',
+    color: '#0F172A',
+    lineHeight: 20,
   },
-  statusTextPending: {
-    color: '#B45309',
+  urgentBreachPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEE2E2',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
-  statusTextDispatched: {
-    color: '#166534',
+  urgentBreachPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#991B1B',
   },
   triggerNotice: {
     fontSize: 12.5,
-    color: '#64748B',
-    marginBottom: 14,
+    color: '#475569',
     lineHeight: 17,
-  },
-  specBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginBottom: 14,
+    marginVertical: 10,
   },
   specRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
@@ -535,139 +419,138 @@ const styles = StyleSheet.create({
   specLabel: {
     fontSize: 13,
     color: '#64748B',
+    fontWeight: '500',
   },
   specValueBold: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#1A202C',
+    color: '#0F172A',
+    fontWeight: '600',
   },
   specValueDanger: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#DC2626',
+    color: '#B03A3A',
+    fontWeight: '600',
   },
-  actionSection: {
-    marginTop: 4,
+
+  // Perforated ticket notches (half-circles on left and right edges)
+  ticketNotchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: -18,
+    marginVertical: 10,
+    height: 18,
   },
-  totalRow: {
+  ticketNotchLeft: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: 'rgba(240, 244, 248, 1)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    marginLeft: -9,
+  },
+  ticketDashedLine: {
+    flex: 1,
+    height: 0,
+    borderTopWidth: 1.5,
+    borderTopColor: '#CBD5E1',
+    borderStyle: 'dashed',
+  },
+  ticketNotchRight: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: 'rgba(240, 244, 248, 1)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    marginRight: -9,
+  },
+
+  deliveryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'baseline',
-    marginBottom: 12,
+    alignItems: 'center',
+    paddingTop: 2,
   },
-  totalLabel: {
-    fontSize: 13,
+  deliveryLabel: {
+    fontSize: 12.5,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  deliveryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  deliveryBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#166534',
+  },
+
+  // Total directly on background
+  totalRowDirect: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    marginBottom: 14,
+  },
+  totalLabelSmall: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  totalPriceWrap: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  totalEuro: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  totalTl: {
+    fontSize: 14,
+    fontWeight: '500',
     color: '#64748B',
   },
-  totalAmount: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#1E3A8A',
-  },
+
   dispatchButton: {
+    flexDirection: 'row',
     backgroundColor: '#2F3B52',
-    borderRadius: 99,
-    height: 52,
+    height: 56,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#2F3B52',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.18,
     shadowRadius: 8,
-    elevation: 4,
+    elevation: 3,
+  },
+  buttonDisabled: {
+    backgroundColor: '#94A3B8',
   },
   dispatchButtonText: {
     color: '#FFFFFF',
-    fontSize: 15.5,
-    fontWeight: '700',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  dispatchedBanner: {
-    backgroundColor: '#DCFCE7',
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  dispatchedBannerText: {
-    color: '#166534',
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '600',
   },
-  loaderContainer: {
-    padding: 40,
-    alignItems: 'center',
-  },
-  loaderText: {
-    color: '#64748B',
-    fontSize: 14,
-    marginTop: 12,
-  },
-  emptyCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
-    alignItems: 'center',
-    borderColor: '#CBD5E1',
-    borderWidth: 1,
-  },
-  emptyTitle: {
-    color: '#166534',
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  emptySubtitle: {
-    color: '#64748B',
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 18,
-  },
-  errorBox: {
-    backgroundColor: '#FEF2F2',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-  },
-  errorText: {
-    color: '#DC2626',
-    fontSize: 13,
-  },
-  successBox: {
-    backgroundColor: '#DCFCE7',
-    padding: 14,
-    borderRadius: 10,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: '#86EFAC',
-  },
-  successTitle: {
-    color: '#166534',
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  successDetail: {
-    color: '#15803D',
-    fontSize: 13,
-  },
-  successSub: {
-    color: '#166534',
-    fontSize: 11.5,
-    marginTop: 2,
-  },
-  // Screen 11 styles
+
+  // Screen 11 Styles
   dispatchedBannerCard: {
-    backgroundColor: '#DCFCE7',
-    borderRadius: 18,
-    padding: 20,
+    backgroundColor: 'rgba(243, 246, 250, 0.92)',
+    borderRadius: 20,
+    padding: 24,
     alignItems: 'center',
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#86EFAC',
+    borderColor: 'rgba(255, 255, 255, 0.8)',
   },
   greenCheckCircle: {
     width: 60,
@@ -676,105 +559,97 @@ const styles = StyleSheet.create({
     backgroundColor: '#16A34A',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 10,
-  },
-  greenCheckIcon: {
-    color: '#FFFFFF',
-    fontSize: 30,
-    fontWeight: '800',
+    marginBottom: 12,
   },
   dispatchedHeading: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#14532D',
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#0F172A',
     marginBottom: 4,
-    textAlign: 'center',
   },
   dispatchedNotice: {
-    fontSize: 12.5,
-    color: '#166534',
-    textAlign: 'center',
+    fontSize: 13,
+    color: '#475569',
+    fontWeight: '500',
   },
   dispatchedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 99,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
   dispatchedPillText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: '#166534',
   },
   stepTrackRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginVertical: 14,
-    paddingHorizontal: 4,
+    paddingVertical: 12,
+    marginVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
   },
   stepTrackNode: {
     alignItems: 'center',
+    flex: 1,
   },
   trackDotGreen: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     backgroundColor: '#16A34A',
     marginBottom: 4,
   },
   trackDotGray: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#CBD5E1',
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#94A3B8',
     marginBottom: 4,
   },
   trackLineGreen: {
     flex: 1,
     height: 2,
     backgroundColor: '#16A34A',
-    marginHorizontal: 4,
-    marginBottom: 16,
+    marginTop: -16,
   },
   trackLineGray: {
     flex: 1,
     height: 2,
     backgroundColor: '#CBD5E1',
-    marginHorizontal: 4,
-    marginBottom: 16,
+    marginTop: -16,
   },
   trackLabel: {
-    fontSize: 9.5,
+    fontSize: 10,
     color: '#64748B',
-    fontWeight: '600',
     textAlign: 'center',
+    fontWeight: '500',
   },
   confirmFieldRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: '#E2E8F0',
   },
   confirmFieldLabel: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#64748B',
+    fontWeight: '500',
   },
   confirmFieldValueBold: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#1E293B',
-    textAlign: 'right',
+    color: '#0F172A',
+    fontWeight: '600',
   },
   confirmStatusGreen: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 13,
     color: '#166534',
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
+    fontWeight: '600',
   },
 });
