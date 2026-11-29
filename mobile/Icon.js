@@ -13,6 +13,7 @@ const ICON_MAP = {
   check: require('./assets/icons/ikon_check.png'),
   arrow: require('./assets/icons/ikon_arrow.png'),
   box: require('./assets/icons/ikon_box.png'),
+  stock: require('./assets/icons/tab_stock.png'),
   plus: require('./assets/icons/ikon_plus.png'),
   minus: require('./assets/icons/ikon_minus.png'),
   diamond: require('./assets/icons/ikon_diamond.png'),
@@ -35,7 +36,7 @@ export default function Icon({ name, size = 20, color, style }) {
   const source = ICON_MAP[name];
   if (!source) return null;
 
-  const isPrecolored = name === 'revert_badge' || name.startsWith('tab_');
+  const isPrecolored = name === 'revert_badge';
 
   return (
     <Image
