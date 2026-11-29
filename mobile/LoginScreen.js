@@ -15,6 +15,7 @@ import {
   Image,
   ImageBackground,
   KeyboardAvoidingView,
+  ScrollView,
   Platform,
   StatusBar,
 } from 'react-native';
@@ -147,7 +148,13 @@ export default function LoginScreen({ onLoginSuccess }) {
           style={styles.keyboardContainer}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          {step === 1 && (
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+          >
+            {step === 1 && (
             <View style={styles.contentWrap}>
               <View style={styles.brandHeader}>
                 {/* Exact chef hat brand logo from 01_index.png */}
@@ -294,6 +301,7 @@ export default function LoginScreen({ onLoginSuccess }) {
               ) : null}
             </View>
           )}
+          </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </ImageBackground>
@@ -312,9 +320,13 @@ const styles = StyleSheet.create({
   },
   keyboardContainer: {
     flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 20,
     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 8 : 12,
+    paddingBottom: 24,
   },
   contentWrap: {
     width: '100%',
@@ -349,20 +361,20 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   card: {
-    backgroundColor: 'rgba(255, 255, 255, 0.40)', // Designer .lcard frosted glass
-    borderRadius: 24,
-    padding: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.38)', // Designer body.lgn .lcard clean frosted glass
+    borderRadius: 20,
+    padding: 22,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.65)',
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 24,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 1,
   },
   cardHeaderNotice: {
     fontSize: 13,
-    color: '#475569',
+    color: '#1E293B',
     marginBottom: 16,
     fontWeight: '400',
     lineHeight: 18,
@@ -370,13 +382,13 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#334155',
+    color: '#1E293B',
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.65)', // Designer .in translucent glass input
+    backgroundColor: 'rgba(255, 255, 255, 0.65)', // Matches designer body.lgn .lcard .in (seamless, removes nested box look)
     borderRadius: 16,
     borderWidth: 1.5,
     borderColor: '#B8BFCC',
@@ -452,16 +464,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 16,
-    borderRadius: 999,
-    backgroundColor: 'rgba(243, 246, 250, 0.85)',
+    paddingVertical: 6,
+    paddingHorizontal: 0,
+    marginBottom: 20,
+    backgroundColor: 'transparent',
   },
   topBackText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
-    color: '#1E293B',
+    color: '#0F172A',
     marginLeft: 6,
   },
   step2Header: {

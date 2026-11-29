@@ -12,6 +12,7 @@ import {
   ImageBackground,
   Platform,
   StatusBar,
+  Dimensions,
 } from 'react-native';
 import LoginScreen from './LoginScreen';
 import PrepScreen from './PrepScreen';
@@ -176,6 +177,12 @@ export default function App() {
   );
 }
 
+const screenH = Dimensions.get('screen').height;
+const windowH = Dimensions.get('window').height;
+const rawDiff = screenH - windowH;
+// Software navigation bar inset: guarantees that on Android 3-button navigation devices, the bar is lifted 48+ dp safely above system buttons (identical to Instagram)
+const androidNavInset = Platform.OS === 'android' ? Math.max(rawDiff > 16 ? rawDiff : 48, 48) : 0;
+
 const styles = StyleSheet.create({
   safeContainer: {
     flex: 1,
@@ -195,12 +202,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    height: 60 + (Platform.OS === 'android' ? 6 : 0),
+    height: 60 + androidNavInset,
+    paddingBottom: androidNavInset,
     flexDirection: 'row',
-    backgroundColor: 'rgba(248, 250, 252, 0.92)',
+    alignItems: 'flex-start',
+    paddingTop: 6,
+    backgroundColor: 'rgba(248, 250, 252, 0.98)',
     borderTopWidth: 1,
     borderTopColor: 'rgba(26, 32, 44, 0.10)',
-    paddingBottom: Platform.OS === 'android' ? 6 : 4,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.05,
