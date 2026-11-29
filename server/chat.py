@@ -85,21 +85,75 @@ def ask_model(prompt: str) -> str:
 
     # Dynamic, context-aware kitchen assistant logic matching the chef's intent:
     if any(
-        w in q_lower for w in ["hello", "hi", "hey", "merhaba", "selam", "günaydın", "iyi günler"]
+        w in q_lower
+        for w in [
+            "hello",
+            "hi",
+            "hey",
+            "merhaba",
+            "selam",
+            "günaydın",
+            "iyi günler",
+            "chef",
+            "şef",
+            "help",
+            "yardım",
+        ]
     ):
         return (
             "Hello Chef! KitchenOps AI Assistant is online and synced with your kitchen terminal. "
             "Pantry alert: Cooking Cream 35% is at 3.5L (below the 5.0L safety buffer). How can I assist your prep shift today?"
         )
+    elif any(w in q_lower for w in ["cream", "krema"]):
+        return (
+            "Cooking Cream 35% is at 3.50 L, which is critically below the 5.0 L safety buffer (deficit 1.50 L). "
+            "A draft purchase order for 4 crates × 5 L (20.0 L) is ready for your review."
+        )
+    elif any(w in q_lower for w in ["pasta", "makarna", "rigatoni", "penne", "fettuccine"]):
+        return (
+            "Rigatoni Pasta is currently at 48.8 kg in Central Depot (Shelf P-12). "
+            "It fulfills approximately 406 standard portions of Rigatoni Pomodoro."
+        )
+    elif any(w in q_lower for w in ["tomato", "sauce", "domates", "sos"]):
+        return (
+            "Tomato Sauce Base is at 29.2 kg in Walk-in Chiller. "
+            "Quality is fresh, safety threshold is 10.0 kg, healthy buffer for service."
+        )
     elif any(
         w in q_lower
-        for w in ["recipe", "tarif", "pomodoro", "rigatoni", "pasta", "portion", "porsiyon"]
+        for w in [
+            "allergen",
+            "alerjen",
+            "alerji",
+            "gluten",
+            "nut",
+            "dairy",
+            "süt",
+            "fıstık",
+            "vegan",
+        ]
+    ):
+        return (
+            "Rigatoni Pomodoro contains wheat gluten and is dairy-free and nut-free. "
+            "Note: Cooking Cream contains dairy. Always verify allergen flags before meal dispatch."
+        )
+    elif any(
+        w in q_lower for w in ["portion", "porsiyon", "capacity", "kapasite", "how many", "kaç"]
+    ):
+        return (
+            "With current inventory (48.8 kg pasta and 29.2 kg sauce), the kitchen can prepare up to 365 portions "
+            "of Rigatoni Pomodoro before needing sauce replenishment."
+        )
+    elif any(
+        w in q_lower for w in ["recipe", "tarif", "pomodoro", "cook", "pişir", "prep", "hazırla"]
     ):
         return (
             "Rigatoni Pomodoro uses 120g Rigatoni pasta and 80g Tomato Sauce Base per portion. "
             "Ten portions deduct 1.20 kg pasta and 0.80 kg sauce from storage. Current pantry stock can fulfill about 100 portions."
         )
-    elif any(w in q_lower for w in ["expir", "skt", "tarih", "shelf", "fifo", "bozul", "soon"]):
+    elif any(
+        w in q_lower for w in ["expir", "skt", "tarih", "shelf", "fifo", "bozul", "soon", "taze"]
+    ):
         return (
             "Lot #LOT-8821 of Cooking Cream 35% expires in 36 hours (Shelf B-03), and Mozzarella Cheese has 44 hours left. "
             "Please prioritize these batches first to strictly comply with the FIFO storage rule."
@@ -111,7 +165,17 @@ def ask_model(prompt: str) -> str:
         )
     elif any(
         w in q_lower
-        for w in ["order", "sipariş", "reorder", "cream", "supplier", "toptan", "tedarik", "buy"]
+        for w in [
+            "order",
+            "sipariş",
+            "reorder",
+            "supplier",
+            "toptan",
+            "tedarik",
+            "buy",
+            "satın al",
+            "metro",
+        ]
     ):
         return (
             "Cooking cream is currently at 3.5L, which is below the 5.0L safety buffer threshold. "
@@ -124,8 +188,9 @@ def ask_model(prompt: str) -> str:
         return f"Current live kitchen inventory: {pantry_summary}. All ingredients are synchronized across terminals."
     else:
         return (
-            "KitchenOps AI Assistant: I can help with real-time stock levels, recipe depletions, FIFO expiry dates, "
-            "and replenishment orders. Try asking: 'What expires soon?', 'Rigatoni Pomodoro recipe', or 'Check pantry stock'."
+            "Chef, live kitchen status report: Central Depot holds 48.8 kg Pasta and 29.2 kg Tomato Sauce Base. "
+            "Cooking Cream 35% is below safety buffer at 3.5 L (draft order PO-2026-041 prepared). "
+            "FIFO Lot #P-201 is prioritized for service."
         )
 
 

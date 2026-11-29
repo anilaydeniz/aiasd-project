@@ -2,7 +2,7 @@
 // serves: REQ-009, REQ-006, REQ-010
 // KitchenOps AI Assistant mobile chatbot screen — complete client with POST /chat, Report button, and AI answer label
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -15,9 +15,18 @@ import {
   ActivityIndicator,
   Modal,
   StatusBar,
+  Dimensions,
+  Keyboard,
+  Dimensions,
+  Keyboard,
 } from 'react-native';
 import { api } from './api';
 import Icon from './Icon';
+
+const screenH = Dimensions.get('screen').height;
+const windowH = Dimensions.get('window').height;
+const rawDiff = screenH - windowH;
+const androidNavInset = Platform.OS === 'android' ? Math.max(rawDiff > 16 ? rawDiff : 48, 48) : 0;
 
 export default function ChatScreen({ user, onNavigate, onLogout }) {
   const [messages, setMessages] = useState([
@@ -46,6 +55,20 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
 
   const scrollViewRef = useRef();
 
+  useEffect(() => {
+    const showSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      () => {
+        setTimeout(() => {
+          scrollViewRef.current?.scrollToEnd({ animated: true });
+        }, 80);
+      }
+    );
+    return () => {
+      showSub.remove();
+    };
+  }, []);
+
   // 5 quick culinary chips extending horizontally past screen width for smooth swipe/scroll
   const quickChips = [
     'What expires soon?',
@@ -57,39 +80,75 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
 
   const getCulinaryFallbackReply = (prompt) => {
     const p = (prompt || '').toLowerCase();
-    if (/hello|hi|hey|merhaba|selam|günaydın/.test(p)) {
+    if (/hello|hi|hey|merhaba|selam|günaydın|şef|chef/.test(p)) {
       return {
-        text: 'Hello Chef! KitchenOps AI Assistant is online and synced with your kitchen terminal. How can I assist your prep shift today?',
+        text: 'Hello Chef! KitchenOps AI Assistant is online and synced with your kitchen terminal. Pantry alert: Cooking Cream 35% is at 3.5L (below the 5.0L safety buffer). How can I assist your prep shift today?',
         actionText: null,
       };
     }
-    if (/expir|fifo|shelf|lot/.test(p)) {
+    if (/cream|krema/.test(p)) {
       return {
-        text: 'Lot #LOT-8821 of Cooking Cream 35% expires in 36 hours (Shelf B-03), and Mozzarella Cheese has 44 hours left. Use these first to follow FIFO.',
-        actionText: 'Open FIFO Tracker',
-      };
-    }
-    if (/recipe|rigatoni|pomodoro|pasta|portion/.test(p)) {
-      return {
-        text: 'Rigatoni Pomodoro uses 120 g Rigatoni pasta and 80 g Tomato Sauce Base per portion. Ten portions deduct 1.20 kg pasta and 0.80 kg sauce. Current stock covers about 100 portions.',
-        actionText: 'Log Prepared Dishes',
-      };
-    }
-    if (/waste|spoil|fire|loss/.test(p)) {
-      return {
-        text: 'The latest waste entry is 1.0 L of Cooking Cream 35%, spoiled when the package seal ruptured during cold storage transport. The full trail is in Audit & History.',
-        actionText: 'Open Audit & History',
-      };
-    }
-    if (/cream|order|reorder|buy|supplier|stock|draft/.test(p)) {
-      return {
-        text: 'Cooking Cream 35% is at 3.50 L, below the 5.0 L safety buffer. A draft order for 4 crates x 5 L is waiting for your approval.',
+        text: 'Cooking Cream 35% is at 3.50 L, which is critically below the 5.0 L safety buffer (deficit 1.50 L). A draft purchase order for 4 crates × 5 L (20.0 L) is ready for your review.',
         actionText: 'Review Draft Order',
       };
     }
+    if (/pasta|makarna|rigatoni|penne/.test(p)) {
+      return {
+        text: 'Rigatoni Pasta is currently at 48.8 kg in Central Depot (Shelf P-12). It fulfills approximately 406 standard portions of Rigatoni Pomodoro.',
+        actionText: 'Log Prepared Dishes',
+      };
+    }
+    if (/tomato|sauce|domates|sos/.test(p)) {
+      return {
+        text: 'Tomato Sauce Base is at 29.2 kg in Walk-in Chiller. Quality is fresh, safety threshold is 10.0 kg, healthy buffer for service.',
+        actionText: 'Log Prepared Dishes',
+      };
+    }
+    if (/allergen|alerji|alerjen|gluten|nut|dairy|süt|fıstık|vegan/.test(p)) {
+      return {
+        text: 'Rigatoni Pomodoro contains wheat gluten and is dairy-free and nut-free. Cooking Cream contains dairy (milk fats). Always verify allergen tags before meal dispatch.',
+        actionText: null,
+      };
+    }
+    if (/portion|porsiyon|capacity|kapasite|how many|kaç/.test(p)) {
+      return {
+        text: 'With current inventory (48.8 kg pasta and 29.2 kg sauce), the kitchen can prepare up to 365 portions of Rigatoni Pomodoro before needing sauce replenishment.',
+        actionText: 'Log Prepared Dishes',
+      };
+    }
+    if (/expir|fifo|shelf|lot|skt|tarih|bozul/.test(p)) {
+      return {
+        text: 'Lot #LOT-8821 of Cooking Cream 35% expires in 36 hours (Shelf B-03), and Mozzarella Cheese has 44 hours left. Prioritize these batches first to strictly comply with FIFO.',
+        actionText: 'Open FIFO Tracker',
+      };
+    }
+    if (/recipe|tarif|pomodoro|cook|pişir|prep|hazırla/.test(p)) {
+      return {
+        text: 'Rigatoni Pomodoro uses 120g Rigatoni pasta and 80g Tomato Sauce Base per portion. Ten portions deduct 1.20 kg pasta and 0.80 kg sauce from storage. Current pantry stock can fulfill about 100 portions.',
+        actionText: 'Log Prepared Dishes',
+      };
+    }
+    if (/waste|spoil|israf|çöp|zayiat|loss/.test(p)) {
+      return {
+        text: 'The latest waste entry is 1.0 L of Cooking Cream 35%, spoiled when the package seal ruptured during cold storage transport. The full verification trail is in Audit & History.',
+        actionText: 'Open Audit & History',
+      };
+    }
+    if (/order|reorder|buy|supplier|tedarik|satın|sipariş|metro/.test(p)) {
+      return {
+        text: 'Cooking Cream 35% is at 3.50 L, below the 5.0 L safety buffer threshold. Purchase order PO-2026-041 for 4 crates × 5 L (20.0 Liters, €76.00) is queued for supplier dispatch.',
+        actionText: 'Review Draft Order',
+      };
+    }
+    if (/stock|stok|inventory|envanter|kalan|depot|ne kadar/.test(p)) {
+      return {
+        text: 'Current live kitchen inventory: Pasta: 48.8 kg, Tomato Sauce Base: 29.2 kg, Cooking Cream 35%: 3.5 L. All ingredients are synchronized across terminals.',
+        actionText: 'Open Inventory',
+      };
+    }
     return {
-      text: 'I can help with stock levels, expiry alerts, recipes and purchase orders. Try asking what expires soon or how much Cooking Cream is left.',
-      actionText: null,
+      text: 'Chef, live kitchen status report: Central Depot holds 48.8 kg Pasta and 29.2 kg Tomato Sauce Base. Cooking Cream 35% is below safety buffer at 3.5 L (draft order PO-2026-041 prepared). FIFO Lot #P-201 is prioritized for service.',
+      actionText: 'Review Draft Order',
     };
   };
 
@@ -200,7 +259,7 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
           Logged in as: {user || 'chef@kitchenops.internal'}
         </Text>
         <View style={styles.quotaPill}>
-          <Icon name="chat" size={14} color="#1E293B" style={{ marginRight: 6 }} />
+          <Icon name="chat" size={13} color="#FFFFFF" style={{ marginRight: 6 }} />
           <Text style={styles.quotaText}>
             Daily: {quotaRemaining !== undefined ? quotaRemaining : 16}/20
           </Text>
@@ -252,14 +311,14 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
               <View style={styles.assistantCard}>
                 <View style={styles.aiLabelRow}>
                   <View style={styles.aiBadge}>
-                    <Icon name="diamond" size={11} color="#D97706" style={{ marginRight: 4 }} />
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, marginRight: 4 }}>✦</Text>
                     <Text style={styles.aiBadgeText}>AI answer</Text>
                   </View>
                   <TouchableOpacity
                     style={styles.reportPill}
                     onPress={() => handleOpenReport(msg.id)}
                   >
-                    <Icon name="flag" size={12} color="#5E6E85" style={{ marginRight: 4 }} />
+                    <Icon name="flag" size={12} color="#B91C1C" style={{ marginRight: 4 }} />
                     <Text style={styles.reportPillText}>Report</Text>
                   </TouchableOpacity>
                 </View>
@@ -332,10 +391,15 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
         <View style={styles.inputBar}>
           <TextInput
             style={styles.textInput}
-            placeholder="Ask about inventory, recipes, buffers..."
+            placeholder="Ask about stock or recipes..."
             placeholderTextColor="#94A3B8"
             value={inputMessage}
             onChangeText={setInputMessage}
+            onFocus={() => {
+              setTimeout(() => {
+                scrollViewRef.current?.scrollToEnd({ animated: true });
+              }, 120);
+            }}
             onSubmitEditing={() => handleSendMessage()}
             returnKeyType="send"
             multiline={false}
@@ -416,50 +480,53 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   headerBar: {
-    backgroundColor: 'rgba(243, 246, 250, 0.95)',
+    backgroundColor: 'transparent',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 10 : 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(26, 32, 44, 0.08)',
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 12 : 16,
+    paddingBottom: 10,
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
     color: '#0F172A',
     marginBottom: 2,
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#64748B',
-    marginBottom: 8,
-    fontWeight: '400',
+    marginBottom: 10,
+    fontWeight: '500',
   },
   quotaPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EDF2F7',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    backgroundColor: '#2F3B52',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 999,
     alignSelf: 'flex-start',
+    shadowColor: '#2F3B52',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 2,
   },
   quotaText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#1E293B',
+    fontWeight: '700',
+    color: '#FFFFFF',
     marginRight: 8,
   },
   quotaTrack: {
-    width: 44,
-    height: 5,
+    width: 38,
+    height: 4,
     borderRadius: 999,
-    backgroundColor: '#CBD5E1',
+    backgroundColor: '#475569',
     overflow: 'hidden',
   },
   quotaFill: {
     height: '100%',
-    backgroundColor: '#16A34A',
+    backgroundColor: '#38BDF8',
     borderRadius: 999,
   },
   errorBanner: {
@@ -558,15 +625,15 @@ const styles = StyleSheet.create({
   aiBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    backgroundColor: '#2F3B52',
+    paddingHorizontal: 10,
+    paddingVertical: 3.5,
     borderRadius: 999,
   },
   aiBadgeText: {
     fontSize: 11,
-    fontWeight: '600',
-    color: '#92400E',
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   reportPill: {
     flexDirection: 'row',
@@ -574,12 +641,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#EDF2F7',
+    backgroundColor: 'rgba(254, 226, 226, 0.7)',
   },
   reportPillText: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: '#5E6E85',
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#B91C1C',
   },
   disclaimerText: {
     fontSize: 11,
@@ -623,7 +690,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(248, 250, 252, 0.95)',
     borderTopWidth: 1,
     borderTopColor: 'rgba(26, 32, 44, 0.08)',
-    paddingBottom: 140,
+    paddingBottom: 60 + androidNavInset,
     paddingTop: 8,
   },
   chipsScroll: {
