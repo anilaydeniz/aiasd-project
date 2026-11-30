@@ -17,8 +17,6 @@ import {
   StatusBar,
   Dimensions,
   Keyboard,
-  Dimensions,
-  Keyboard,
 } from 'react-native';
 import { api } from './api';
 import Icon from './Icon';
