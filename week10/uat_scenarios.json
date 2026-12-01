@@ -1,23 +1,47 @@
 {
-  "_how_to_fill_this_in": [
-    "This file holds your UAT scenarios (ASSIGNMENT_10 §4.2). Write them from the acceptance criteria in week02/requirements.json: every functional 'must' requirement must be checked by at least one scenario.",
-    "category is one of: core (exactly one, UAT-01: the main job of your product, from the login to the result; every participant runs it), feature, account, chatbot, error (at least one account, one chatbot and one error scenario).",
-    "id is 'UAT-' and a number: UAT-01 is the core scenario, then UAT-02, UAT-03 and so on. An id never changes its meaning.",
-    "req is the id of the requirement whose acceptance criterion the scenario checks, for example \"REQ-004\".",
-    "task is the goal, written in the user's words, for example \"You want to meet a friend in the library tomorrow at 10. Book a room for the two of you.\" It must not name a screen, a button or a step.",
-    "done_when is the condition, taken from the acceptance criterion, under which the scenario counts as done.",
-    "Write one scenario for the chatbot's requirement too, and one in which something goes wrong, for example a wrong login code.",
-    "An assistant may propose a draft of the scenarios (ASSIGNMENT_10 §1.1). You choose and rewrite each scenario yourself, and your AI log says what you took, what you changed and what you refused. Your English or Turkish is not graded. A person reads it.",
-    "Add as many objects as you need, with a comma between them. You may delete this block after you read it. The checker ignores it."
-  ],
   "week": 10,
   "scenarios": [
     {
       "id": "UAT-01",
       "category": "core",
-      "req": "",
-      "task": "",
-      "done_when": ""
+      "req": "REQ-002",
+      "task": "Log in and record the 10 portions of Rigatoni Pomodoro you cooked so stock is deducted.",
+      "done_when": "10 portions of Rigatoni Pomodoro are recorded and active pantry stock decreases by 1.2 kg pasta and 0.8 kg tomato sauce within two seconds."
+    },
+    {
+      "id": "UAT-02",
+      "category": "account",
+      "req": "REQ-001",
+      "task": "Log in without a password using your email and the 4-digit code you received, and see your account open.",
+      "done_when": "A 4-digit code arrives by email within one minute, entering it within 10 minutes logs the user in, and the signed-in email address is visible."
+    },
+    {
+      "id": "UAT-03",
+      "category": "feature",
+      "req": "REQ-003",
+      "task": "Find the low-stock ingredient and send a new stock order to the supplier.",
+      "done_when": "Cooking cream below the 5-liter safety threshold shows a 20-liter replenishment entry and the supplier purchase order is dispatched."
+    },
+    {
+      "id": "UAT-04",
+      "category": "chatbot",
+      "req": "REQ-009",
+      "task": "Ask the kitchen assistant how much Cooking Cream is left and find out if an order is needed.",
+      "done_when": "The kitchen assistant answers using current kitchen stock data and the daily message count updates out of 20 messages per day."
+    },
+    {
+      "id": "UAT-05",
+      "category": "feature",
+      "req": "REQ-010",
+      "task": "Report an incorrect or incomplete answer from the assistant with a short reason.",
+      "done_when": "The report is submitted with the assistant answer and a short reason, and the system confirms the report was saved."
+    },
+    {
+      "id": "UAT-06",
+      "category": "error",
+      "req": "REQ-001",
+      "task": "Enter a wrong 4-digit code on purpose when logging in and see what happens.",
+      "done_when": "Login is refused and a clear error message explains that the code is wrong."
     }
   ]
 }
