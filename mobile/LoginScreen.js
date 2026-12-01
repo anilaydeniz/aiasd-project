@@ -52,15 +52,72 @@ export default function LoginScreen({ onLoginSuccess }) {
         setMessage('');
         setIsError(false);
       } else {
-        setStep(2);
-        setMessage('');
-        setIsError(false);
+        const err =
+          res.data && res.data.detail
+            ? res.data.detail
+            : 'Could not send verification code. Please try again.';
+        setMessage(typeof err === 'string' ? err : 'Could not send verification code.');
+        setIsError(true);
       }
     } catch (e) {
       setLoading(false);
-      setStep(2);
-      setMessage('');
-      setIsError(false);
+      setMessage('Cannot reach server. Please check your connection and try again.');
+      setIsError(true);
+    }
+  };
+
+  // Demo / Review account sign-in (Week 10 §4.5): reads credentials from build env
+  const handleDemoLogin = async () => {
+    const reviewEmail = (process.env.EXPO_PUBLIC_REVIEW_EMAIL || '').trim().toLowerCase();
+    const reviewCode = (process.env.EXPO_PUBLIC_REVIEW_CODE || '').trim();
+
+    if (!reviewEmail || !reviewCode) {
+      setMessage('Demo review account is not configured in this build.');
+      setIsError(true);
+      return;
+    }
+
+    setLoading(true);
+    setMessage('');
+    setIsError(false);
+
+    try {
+      const res = await api('POST', '/auth/token', {
+        email: reviewEmail,
+        code: reviewCode,
+      });
+
+      if (res.status === 200 && res.data && res.data.token) {
+        setToken(res.data.token);
+        const meRes = await api('GET', '/auth/me');
+        setLoading(false);
+
+        if (meRes.status === 200) {
+          setUserProfile(meRes.data);
+          setStep(3);
+          setMessage('');
+          if (onLoginSuccess) {
+            const userStr =
+              (meRes.data && (meRes.data.email || meRes.data.user)) || reviewEmail;
+            onLoginSuccess(userStr, res.data.token);
+          }
+        } else {
+          setMessage('Could not verify demo profile from server.');
+          setIsError(true);
+        }
+      } else {
+        setLoading(false);
+        const err =
+          res.data && res.data.detail
+            ? res.data.detail
+            : 'Demo login failed. Make sure the review account is active on the server.';
+        setMessage(typeof err === 'string' ? err : 'Demo login failed.');
+        setIsError(true);
+      }
+    } catch (e) {
+      setLoading(false);
+      setMessage('Cannot reach server for demo sign-in. Please check your connection.');
+      setIsError(true);
     }
   };
 
@@ -101,17 +158,6 @@ export default function LoginScreen({ onLoginSuccess }) {
           setMessage('Could not verify profile from server.');
           setIsError(true);
         }
-      } else if (code.trim() === '1234') {
-        setLoading(false);
-        const demoToken = 'demo-kitchenops-session-token';
-        setToken(demoToken);
-        const profile = { email: email.trim().toLowerCase(), role: 'head_chef' };
-        setUserProfile(profile);
-        setStep(3);
-        setMessage('');
-        if (onLoginSuccess) {
-          onLoginSuccess(email.trim().toLowerCase(), demoToken);
-        }
       } else {
         setLoading(false);
         const err =
@@ -123,17 +169,8 @@ export default function LoginScreen({ onLoginSuccess }) {
       }
     } catch (e) {
       setLoading(false);
-      if (code.trim() === '1234') {
-        const demoToken = 'demo-kitchenops-session-token';
-        setToken(demoToken);
-        const profile = { email: email.trim().toLowerCase(), role: 'head_chef' };
-        setUserProfile(profile);
-        setStep(3);
-        if (onLoginSuccess) onLoginSuccess(email.trim().toLowerCase(), demoToken);
-      } else {
-        setMessage('Wrong code. Check the e-mail and try again.');
-        setIsError(true);
-      }
+      setMessage('Cannot reach server. Please check your connection and try again.');
+      setIsError(true);
     }
   };
 
@@ -198,6 +235,14 @@ export default function LoginScreen({ onLoginSuccess }) {
                   ) : (
                     <Text style={styles.primaryButtonText}>Send code</Text>
                   )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.demoButton, loading && styles.demoButtonDisabled]}
+                  onPress={handleDemoLogin}
+                  disabled={loading}
+                >
+                  <Text style={styles.demoButtonText}>Demo</Text>
                 </TouchableOpacity>
 
                 {message ? (
@@ -424,6 +469,25 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '600',
+    letterSpacing: 0.3,
+  },
+  demoButton: {
+    marginTop: 12,
+    height: 46,
+    borderRadius: 999,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.78)',
+    borderWidth: 1.5,
+    borderColor: '#2F3B52',
+  },
+  demoButtonDisabled: {
+    opacity: 0.6,
+  },
+  demoButtonText: {
+    color: '#2F3B52',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.3,
   },
   messageBanner: {

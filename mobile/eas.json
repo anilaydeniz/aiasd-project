@@ -11,11 +11,19 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_REVIEW_EMAIL": "review@kitchenops.example",
+        "EXPO_PUBLIC_REVIEW_CODE": "2468"
       }
     },
     "production": {
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_REVIEW_EMAIL": "review@kitchenops.example",
+        "EXPO_PUBLIC_REVIEW_CODE": "2468"
       }
     }
   },
