@@ -15,14 +15,36 @@
   "runs": [
     {
       "uat": "UAT-01",
-      "participant": "",
+      "participant": "220504031",
       "kind": "rehearsal",
-      "device": "",
-      "version": "",
-      "result": "",
-      "minutes": 0,
-      "note": "",
+      "device": "Realme 10, Android 14",
+      "version": "1.0.4 (6)",
+      "result": "done",
+      "minutes": 2,
+      "note": "Özge logged in, recorded 10 cooked portions of Rigatoni Pomodoro, and checked that stock decreased.",
       "evidence": ""
+    },
+    {
+      "uat": "UAT-02",
+      "participant": "220504031",
+      "kind": "rehearsal",
+      "device": "Realme 10, Android 14",
+      "version": "1.0.4 (6)",
+      "result": "done",
+      "minutes": 1,
+      "note": "Özge logged in with her email and a 4-digit code and saw her account open.",
+      "evidence": "uat/220504031_UAT-02.jpg"
+    },
+    {
+      "uat": "UAT-03",
+      "participant": "220504031",
+      "kind": "rehearsal",
+      "device": "Realme 10, Android 14",
+      "version": "1.0.4 (6)",
+      "result": "done",
+      "minutes": 2,
+      "note": "Özge found the low-stock Cooking Cream and sent a new order to the supplier.",
+      "evidence": "uat/220504031_UAT-03.jpg"
     }
   ]
 }

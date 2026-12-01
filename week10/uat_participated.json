@@ -12,10 +12,24 @@
   "week": 10,
   "participated": [
     {
-      "owner": "",
-      "device": "",
-      "uats": [],
-      "note": ""
+      "owner": "220504031",
+      "device": "Tecno Spark 7, Android 11",
+      "uats": [
+        "UAT-01",
+        "UAT-02",
+        "UAT-03"
+      ],
+      "note": "Although the bleeding risk warning was visible, adding two separate medication times and scheduled notifications did not work"
+    },
+    {
+      "owner": "220504010",
+      "device": "Tecno Spark 7, Android 11",
+      "uats": [
+        "UAT-01",
+        "UAT-02",
+        "UAT-03"
+      ],
+      "note": "Logging in and making a kit reservation were clear, but I needed a little help in the assistant section."
     }
   ]
 }
