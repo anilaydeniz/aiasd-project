@@ -50,20 +50,25 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
   const [reportModalVisible, setReportModalVisible] = useState(false);
   const [reportedMessageId, setReportedMessageId] = useState(null);
   const [reportToast, setReportToast] = useState('');
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   const scrollViewRef = useRef();
 
   useEffect(() => {
-    const showSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      () => {
-        setTimeout(() => {
-          scrollViewRef.current?.scrollToEnd({ animated: true });
-        }, 80);
-      }
-    );
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => {
+      setKeyboardOpen(true);
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 80);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardOpen(false);
+    });
     return () => {
       showSub.remove();
+      hideSub.remove();
     };
   }, []);
 
@@ -77,10 +82,16 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
   ];
 
   const getCulinaryFallbackReply = (prompt) => {
-    const p = (prompt || '').toLowerCase();
-    if (/hello|hi|hey|merhaba|selam|günaydın|şef|chef/.test(p)) {
+    const p = (prompt || '').toLowerCase().trim();
+    if (/^(hello|hi|hey|merhaba|selam|günaydın|iyi günler|good morning|good afternoon|good evening)\b|how are you|nasılsın|\bhelp\b|yardım/.test(p)) {
       return {
-        text: 'Hello Chef! KitchenOps AI Assistant is online and synced with your kitchen terminal. Pantry alert: Cooking Cream 35% is at 3.5L (below the 5.0L safety buffer). How can I assist your prep shift today?',
+        text: "Hello Chef! I'm your KitchenOps AI Assistant. Ask me about live inventory levels, expiring FIFO batches, recipe portions, waste logs, or draft orders — how can I help?",
+        actionText: null,
+      };
+    }
+    if (/^(thanks|thank you|teşekkür|sağol|ok|tamam|great)\b/.test(p)) {
+      return {
+        text: "You're welcome, Chef! Let me know whenever you want to check stock, FIFO lots, recipes, or purchase orders.",
         actionText: null,
       };
     }
@@ -145,8 +156,8 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
       };
     }
     return {
-      text: 'Chef, live kitchen status report: Central Depot holds 48.8 kg Pasta and 29.2 kg Tomato Sauce Base. Cooking Cream 35% is below safety buffer at 3.5 L (draft order PO-2026-041 prepared). FIFO Lot #P-201 is prioritized for service.',
-      actionText: 'Review Draft Order',
+      text: 'I can help with live stock levels, expiring FIFO batches, recipe BOM calculations, waste logs, and purchase orders. Try asking what expires soon or how much stock is left.',
+      actionText: null,
     };
   };
 
@@ -175,17 +186,26 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
 
       if (res.status === 200 && res.data) {
         const fallback = getCulinaryFallbackReply(text);
+        const rawServerReply = res.data.reply || res.data.answer || '';
+        const isLegacyGenericDump =
+          rawServerReply.includes('Pantry alert: Cooking Cream 35%') ||
+          rawServerReply.startsWith('Chef, live kitchen status report:');
+        const finalReply = isLegacyGenericDump ? fallback.text : (rawServerReply || fallback.text);
         const assistantMsg = {
           id: (Date.now() + 1).toString(),
           sender: 'assistant',
-          text: res.data.reply || res.data.answer || fallback.text,
+          text: finalReply,
           isAi: true,
           hasAction: !!fallback.actionText,
           actionText: fallback.actionText,
         };
         setMessages((prev) => [...prev, assistantMsg]);
-        if (typeof res.data.quota_remaining === 'number') {
-          setQuotaRemaining(res.data.quota_remaining);
+        const nextQuota =
+          typeof res.data.remaining_quota === 'number'
+            ? res.data.remaining_quota
+            : res.data.quota_remaining;
+        if (typeof nextQuota === 'number') {
+          setQuotaRemaining(nextQuota);
         }
       } else if (res.status === 429) {
         setErrorBanner(
@@ -291,6 +311,7 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
         ref={scrollViewRef}
         style={styles.messageList}
         contentContainerStyle={styles.messageListContent}
+        keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
       >
         {messages.map((msg) => (
@@ -309,7 +330,7 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
               <View style={styles.assistantCard}>
                 <View style={styles.aiLabelRow}>
                   <View style={styles.aiBadge}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 11, marginRight: 4 }}>✦</Text>
+                    <Icon name="chat" size={11} color="#FFFFFF" style={{ marginRight: 4 }} />
                     <Text style={styles.aiBadgeText}>AI answer</Text>
                   </View>
                   <TouchableOpacity
@@ -332,7 +353,9 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
                     style={styles.actionBtn}
                     onPress={() => {
                       if (onNavigate) {
-                        if (msg.actionText.includes('Order')) onNavigate('dashboard');
+                        if (msg.actionText.includes('Order')) onNavigate('order');
+                        else if (msg.actionText.includes('FIFO') || msg.actionText.includes('Expir')) onNavigate('fifo');
+                        else if (msg.actionText.includes('Audit')) onNavigate('audit');
                         else if (msg.actionText.includes('Prep') || msg.actionText.includes('Dishes')) onNavigate('prep');
                         else onNavigate('stock');
                       }
@@ -358,8 +381,13 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
         ) : null}
       </ScrollView>
 
-      {/* Fixed Bottom Input Area above Tab Bar */}
-      <View style={styles.bottomFixedContainer}>
+      {/* Fixed Bottom Input Area — snaps right above keyboard when open, above Tab Bar when closed */}
+      <View
+        style={[
+          styles.bottomFixedContainer,
+          keyboardOpen && styles.bottomFixedContainerKeyboardOpen,
+        ]}
+      >
         {/* Horizontal Scrollable Quick Question Chips (smooth swipe/scroll with 5 questions) */}
         <ScrollView
           horizontal={true}
@@ -685,11 +713,14 @@ const styles = StyleSheet.create({
 
   // Bottom Fixed Controls
   bottomFixedContainer: {
-    backgroundColor: 'rgba(248, 250, 252, 0.95)',
+    backgroundColor: 'rgba(248, 250, 252, 0.96)',
     borderTopWidth: 1,
     borderTopColor: 'rgba(26, 32, 44, 0.08)',
-    paddingBottom: 60 + androidNavInset,
+    paddingBottom: 66 + androidNavInset,
     paddingTop: 8,
+  },
+  bottomFixedContainerKeyboardOpen: {
+    paddingBottom: 10,
   },
   chipsScroll: {
     marginBottom: 8,

@@ -47,7 +47,6 @@ def ask_model(prompt: str) -> str:
 
     if api_key and api_key != "mock-dev-key" and not api_key.startswith("mock"):
         # Real LLM API call (Gemini REST API endpoint) with strict 20-second timeout
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
         payload = {
             "contents": [
                 {
@@ -57,23 +56,28 @@ def ask_model(prompt: str) -> str:
             ]
         }
         data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-
-        try:
-            with urllib.request.urlopen(req, timeout=20.0) as resp:
-                result = json.loads(resp.read().decode("utf-8"))
-                candidates = result.get("candidates", [])
-                if candidates and "content" in candidates[0]:
-                    parts = candidates[0]["content"].get("parts", [])
-                    if parts and "text" in parts[0]:
-                        return parts[0]["text"].strip()
-                return "KitchenOps AI: I processed your kitchen query successfully."
-        except urllib.error.HTTPError:
-            # Fall back to culinary heuristics if external model endpoint returns 404/503/400
-            pass
-        except (urllib.error.URLError, TimeoutError, Exception):
-            # Fall back to culinary heuristics if connection fails or times out
-            pass
+        for model_name in ("gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest"):
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{model_name}:generateContent?key={api_key}"
+            )
+            req = urllib.request.Request(
+                url, data=data, headers={"Content-Type": "application/json"}
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=20.0) as resp:
+                    result = json.loads(resp.read().decode("utf-8"))
+                    candidates = result.get("candidates", [])
+                    if candidates and "content" in candidates[0]:
+                        parts = candidates[0]["content"].get("parts", [])
+                        if parts and "text" in parts[0]:
+                            return parts[0]["text"].strip()
+                    return "KitchenOps AI: I processed your kitchen query successfully."
+            except urllib.error.HTTPError:
+                # Try next Gemini model or fall back to culinary heuristics
+                continue
+            except (urllib.error.URLError, TimeoutError, Exception):
+                break
 
     # Extract the actual chef question (avoid matching static system instructions)
     chef_question = (
@@ -94,16 +98,21 @@ def ask_model(prompt: str) -> str:
             "selam",
             "günaydın",
             "iyi günler",
-            "chef",
-            "şef",
+            "good morning",
+            "good afternoon",
+            "good evening",
+            "how are you",
+            "nasılsın",
             "help",
             "yardım",
         ]
     ):
         return (
-            "Hello Chef! KitchenOps AI Assistant is online and synced with your kitchen terminal. "
-            "Pantry alert: Cooking Cream 35% is at 3.5L (below the 5.0L safety buffer). How can I assist your prep shift today?"
+            "Hello Chef! I am your KitchenOps AI Assistant. "
+            "Ask me about live inventory levels, expiring FIFO batches, recipe portions, waste logs, or draft orders — how can I help?"
         )
+    elif any(w in q_lower for w in ["thanks", "thank you", "teşekkür", "sağol", "great", "ok"]):
+        return "You're welcome, Chef! Let me know whenever you want to check stock, FIFO lots, recipes, or purchase orders."
     elif any(w in q_lower for w in ["cream", "krema"]):
         return (
             "Cooking Cream 35% is at 3.50 L, which is critically below the 5.0 L safety buffer (deficit 1.50 L). "
@@ -188,9 +197,8 @@ def ask_model(prompt: str) -> str:
         return f"Current live kitchen inventory: {pantry_summary}. All ingredients are synchronized across terminals."
     else:
         return (
-            "Chef, live kitchen status report: Central Depot holds 48.8 kg Pasta and 29.2 kg Tomato Sauce Base. "
-            "Cooking Cream 35% is below safety buffer at 3.5 L (draft order PO-2026-041 prepared). "
-            "FIFO Lot #P-201 is prioritized for service."
+            "I can help with live stock levels, expiring FIFO batches, recipe BOM calculations, "
+            "waste logs, and purchase orders. Try asking what expires soon or how much stock is left."
         )
 
 
@@ -202,8 +210,11 @@ def _generate_ai_reply(user_message: str, user_email: str) -> str:
 
     system_instruction = (
         f"You are KitchenOps AI Assistant, serving head chef {user_email}. "
-        f"Current pantry stock: {pantry_summary}. Low stock ingredients below 5kg buffer: {low_stock}. "
-        f"Available recipes: {recipes_summary}. Be concise and helpful for kitchen operations."
+        f"Reply naturally in the same language the chef writes in (Turkish or English). "
+        f"For casual greetings or small talk (like 'hello' or 'how are you'), reply warmly and briefly without dumping inventory alerts unless asked. "
+        f"When asked about kitchen stock, FIFO expiry, recipes, or orders, use these live figures: "
+        f"Current pantry stock: {pantry_summary}. Low stock ingredients below 5kg/L buffer: {low_stock}. "
+        f"Available recipes: {recipes_summary}. Be concise and helpful."
     )
     prompt = f"{system_instruction}\n\nChef question: {user_message}"
     return ask_model(prompt)
