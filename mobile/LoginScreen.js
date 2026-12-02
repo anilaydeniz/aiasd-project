@@ -18,9 +18,15 @@ import {
   ScrollView,
   Platform,
   StatusBar,
+  Dimensions,
 } from 'react-native';
 import { api, setToken } from './api';
 import Icon from './Icon';
+
+const screenH = Dimensions.get('screen').height;
+const windowH = Dimensions.get('window').height;
+const rawDiff = screenH - windowH;
+const androidNavInset = Platform.OS === 'android' ? Math.max(rawDiff > 16 ? rawDiff : 48, 48) : 0;
 
 export default function LoginScreen({ onLoginSuccess }) {
   const [step, setStep] = useState(1); // 1: enter email, 2: enter 4-digit code, 3: logged in
@@ -188,6 +194,7 @@ export default function LoginScreen({ onLoginSuccess }) {
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets={true}
             showsVerticalScrollIndicator={false}
             bounces={false}
           >
@@ -371,7 +378,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 20,
     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 8 : 12,
-    paddingBottom: 24,
+    paddingBottom: 24 + androidNavInset,
   },
   contentWrap: {
     width: '100%',
