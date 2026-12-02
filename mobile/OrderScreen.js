@@ -12,9 +12,16 @@ import {
   ActivityIndicator,
   Platform,
   StatusBar,
+  Dimensions,
+  Image,
 } from 'react-native';
 import { api } from './api';
 import Icon from './Icon';
+
+const screenH = Dimensions.get('screen').height;
+const windowH = Dimensions.get('window').height;
+const rawDiff = screenH - windowH;
+const androidNavInset = Platform.OS === 'android' ? Math.max(rawDiff > 16 ? rawDiff : 48, 48) : 0;
 
 export default function OrderScreen({ user, onNavigate, onLogout }) {
   const [orders, setOrders] = useState([]);
@@ -96,7 +103,7 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
   if (dispatchResult) {
     return (
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-        {/* Top Green Card with safe area spacing */}
+        {/* Top Mint Green Banner Card matching designer 11_order_sent */}
         <View style={styles.dispatchedBannerCard}>
           <View style={styles.greenCheckCircle}>
             <Icon name="check" size={30} color="#FFFFFF" />
@@ -107,33 +114,43 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
           </Text>
         </View>
 
-        {/* Confirmed Order Card with 3 dp Green Left Strip */}
+        {/* Confirmed Order Card with Curved 3.5 dp Green Left Border */}
         <View style={[styles.orderCard, styles.orderCardGreenAccent]}>
           <View style={styles.orderHeaderRow}>
             <Text style={styles.poNumber}>
               {dispatchResult.po_id ? `${dispatchResult.po_id} Confirmed` : 'PO-2026-041 Confirmed'}
             </Text>
             <View style={styles.dispatchedPill}>
-              <Icon name="check" size={12} color="#16A34A" style={{ marginRight: 4 }} />
+              <Icon name="check" size={12} color="#166534" style={{ marginRight: 4 }} />
               <Text style={styles.dispatchedPillText}>Dispatched</Text>
             </View>
           </View>
 
-          {/* Stepper tracking row */}
-          <View style={styles.stepTrackRow}>
-            <View style={styles.stepTrackNode}>
-              <View style={styles.trackDotGreen} />
-              <Text style={styles.trackLabel}>Order Received</Text>
+          {/* Crisp 3-step double-ring tracker matching designer screenshot */}
+          <View style={styles.stepTrackBlock}>
+            <View style={styles.stepDotsRow}>
+              <View style={styles.trackRingGreen}>
+                <View style={styles.trackInnerGreen} />
+              </View>
+              <View style={styles.trackLineGreen} />
+              <View style={styles.trackRingGreen}>
+                <View style={styles.trackInnerGreen} />
+              </View>
+              <View style={styles.trackDashedWrap}>
+                {Array.from({ length: 10 }).map((_, i) => (
+                  <View key={`sd-${i}`} style={styles.trackDashSeg} />
+                ))}
+              </View>
+              <View style={styles.trackRingGray}>
+                <View style={styles.trackInnerGray} />
+              </View>
             </View>
-            <View style={styles.trackLineGreen} />
-            <View style={styles.stepTrackNode}>
-              <View style={styles.trackDotGreen} />
-              <Text style={styles.trackLabel}>At Supplier</Text>
-            </View>
-            <View style={styles.trackLineGray} />
-            <View style={styles.stepTrackNode}>
-              <View style={styles.trackDotGray} />
-              <Text style={styles.trackLabel}>Delivery: Tomorrow 08:30</Text>
+            <View style={styles.stepLabelsRow}>
+              <Text style={[styles.trackLabel, { textAlign: 'left' }]}>Order Received</Text>
+              <Text style={[styles.trackLabel, { textAlign: 'center' }]}>At Supplier</Text>
+              <Text style={[styles.trackLabel, { textAlign: 'right' }]}>
+                {'Delivery:\nTomorrow 08:30'}
+              </Text>
             </View>
           </View>
 
@@ -146,18 +163,18 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
 
           <View style={styles.confirmFieldRow}>
             <Text style={styles.confirmFieldLabel}>Item</Text>
-            <Text style={styles.confirmFieldValueBold}>20.0 L Cooking Cream (4 crates x 5L)</Text>
+            <Text style={styles.confirmFieldValueBold}>20.0 L Cooking Cream (4 × 5L)</Text>
           </View>
 
           <View style={styles.confirmFieldRow}>
             <Text style={styles.confirmFieldLabel}>Total</Text>
-            <Text style={styles.confirmFieldValueBold}>76.00 EUR / 2,650 TL</Text>
+            <Text style={styles.confirmFieldValueBold}>76.00 € / 2,650 TL</Text>
           </View>
 
-          <View style={[styles.confirmFieldRow, { borderBottomWidth: 0 }]}>
+          <View style={[styles.confirmFieldRow, { borderBottomWidth: 0, alignItems: 'center' }]}>
             <Text style={styles.confirmFieldLabel}>Status</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Icon name="check" size={14} color="#16A34A" style={{ marginRight: 4 }} />
+            <View style={styles.statusGreenPill}>
+              <Icon name="check" size={13} color="#166534" style={{ marginRight: 5 }} />
               <Text style={styles.confirmStatusGreen}>Awaiting Dock Intake</Text>
             </View>
           </View>
@@ -167,10 +184,10 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
           style={styles.dispatchButton}
           onPress={() => {
             setDispatchResult(null);
-            if (onNavigate) onNavigate('prep');
+            if (onNavigate) onNavigate('stock');
           }}
         >
-          <Icon name="box" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+          <Icon name="stock" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
           <Text style={styles.dispatchButtonText}>Return to Live Inventory</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -180,18 +197,25 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
   // ==================== SCREEN 10: PURCHASE ORDERS ====================
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-      {/* Top Header Category & Title */}
+      {/* Top Header Category & Title + Right-Aligned Dashboard Link */}
       <View style={styles.topHeaderNav}>
         <View>
           <Text style={styles.categoryEyebrow}>PROCUREMENT</Text>
           <Text style={styles.mainScreenTitle}>Purchase Orders</Text>
         </View>
+        <TouchableOpacity
+          onPress={() => onNavigate && onNavigate('dashboard')}
+          style={styles.headerDashTouch}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.headerDashLink}>Dashboard</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Amber Auto-Draft Badge */}
       <View style={styles.autoDraftBadgeWrap}>
         <View style={styles.autoDraftBadge}>
-          <Icon name="diamond" size={12} color="#D97706" style={{ marginRight: 5 }} />
+          <Icon name="diamond" size={12} color="#92400E" style={{ marginRight: 5 }} />
           <Text style={styles.autoDraftBadgeText}>1 Auto-Draft</Text>
         </View>
       </View>
@@ -202,62 +226,66 @@ export default function OrderScreen({ user, onNavigate, onLogout }) {
         </View>
       ) : null}
 
-      {/* Main Replenishment Card with Ticket Notches, Dashed Edge & 3 dp Amber Left Strip */}
-      <View style={[styles.orderCard, styles.orderCardAmberAccent]}>
-        <View style={styles.orderHeaderRow}>
-          <View style={{ flex: 1, marginRight: 8 }}>
-            <Text style={styles.poNumberEyebrow}>PO-2026-041 DRAFT</Text>
-            <Text style={styles.supplierTitle}>
-              Wholesale Dairy & Produce Logistics Ltd.
-            </Text>
+      {/* Main Replenishment Card with Curved Amber Left Border & Hollow Side Notches */}
+      <View style={styles.draftTicketWrap}>
+        <View style={styles.draftCardTop}>
+          <View style={styles.orderHeaderRow}>
+            <View style={{ flex: 1, marginRight: 10 }}>
+              <Text style={styles.poNumberEyebrow}>PO-2026-041 DRAFT</Text>
+              <Text style={styles.supplierTitle}>
+                Wholesale Dairy & Produce Logistics Ltd.
+              </Text>
+            </View>
+            <View style={styles.urgentBreachPill}>
+              <Icon name="triangle" size={10} color="#991B1B" style={{ marginRight: 5 }} />
+              <Text style={styles.urgentBreachPillText}>Urgent Buffer Breach</Text>
+            </View>
           </View>
-          <View style={styles.urgentBreachPill}>
-            <Icon name="warn" size={12} color="#B03A3A" style={{ marginRight: 4 }} />
-            <Text style={styles.urgentBreachPillText}>Urgent Buffer Breach</Text>
+
+          <Text style={styles.triggerNotice}>
+            Triggered by: Cooking Cream 35% dropping below 5.0 L safety buffer.
+          </Text>
+
+          {/* Clean rows directly in card */}
+          <View style={styles.specRow}>
+            <Text style={styles.specLabel}>Order Item</Text>
+            <Text style={styles.specValueBold}>Cooking Cream 35% (Dairy)</Text>
+          </View>
+
+          <View style={styles.specRow}>
+            <Text style={styles.specLabel}>Current Stock</Text>
+            <Text style={styles.specValueDanger}>3.50 L (Deficit: -1.50 L)</Text>
+          </View>
+
+          <View style={[styles.specRow, { borderBottomWidth: 0, paddingBottom: 4 }]}>
+            <Text style={styles.specLabel}>Quantity Ordered</Text>
+            <Text style={styles.specValueBold}>4 crates × 5L (20.0 Liters)</Text>
           </View>
         </View>
 
-        <Text style={styles.triggerNotice}>
-          Triggered by: Cooking Cream 35% dropping below 5.0 L safety buffer.
-        </Text>
+        {/* Hollow transparent side notches with continuous amber left edge & dashed tear line */}
+        <Image
+          source={require('./assets/order_mid_notch.png')}
+          style={styles.orderMidNotchImg}
+          resizeMode="stretch"
+        />
 
-        {/* Clean rows directly in card without framed inner box */}
-        <View style={styles.specRow}>
-          <Text style={styles.specLabel}>Order Item</Text>
-          <Text style={styles.specValueBold}>Cooking Cream 35% (Dairy)</Text>
-        </View>
-
-        <View style={styles.specRow}>
-          <Text style={styles.specLabel}>Current Stock</Text>
-          <Text style={styles.specValueDanger}>3.50 L (Deficit: -1.50 L)</Text>
-        </View>
-
-        <View style={styles.specRow}>
-          <Text style={styles.specLabel}>Quantity Ordered</Text>
-          <Text style={styles.specValueBold}>4 crates x 5L (20.0 Liters)</Text>
-        </View>
-
-        {/* Perforated ticket separator with left and right half-circle notches */}
-        <View style={styles.ticketNotchRow}>
-          <View style={styles.ticketNotchLeft} />
-          <View style={styles.ticketDashedLine} />
-          <View style={styles.ticketNotchRight} />
-        </View>
-
-        <View style={styles.deliveryRow}>
-          <Text style={styles.deliveryLabel}>Delivery Window</Text>
-          <View style={styles.deliveryBadge}>
-            <Icon name="clock" size={12} color="#166534" style={{ marginRight: 4 }} />
-            <Text style={styles.deliveryBadgeText}>Tomorrow 08:30 (Prep Shift)</Text>
+        <View style={styles.draftCardBottom}>
+          <View style={styles.deliveryRow}>
+            <Text style={styles.deliveryLabel}>Delivery Window</Text>
+            <View style={styles.deliveryBadge}>
+              <Icon name="check" size={12} color="#166534" style={{ marginRight: 5 }} />
+              <Text style={styles.deliveryBadgeText}>Tomorrow 08:30 (Prep Shift)</Text>
+            </View>
           </View>
         </View>
       </View>
 
-      {/* Estimated Total directly on background (not in a card) */}
+      {/* Estimated Total directly on background (stacked Euro + TL on right) */}
       <View style={styles.totalRowDirect}>
         <Text style={styles.totalLabelSmall}>Estimated Total</Text>
         <View style={styles.totalPriceWrap}>
-          <Text style={styles.totalEuro}>76.00 EUR</Text>
+          <Text style={styles.totalEuro}>76.00 €</Text>
           <Text style={styles.totalTl}>2,650 TL</Text>
         </View>
       </View>
@@ -294,11 +322,24 @@ const styles = StyleSheet.create({
   contentContainer: {
     padding: 16,
     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 12 : 16,
-    paddingBottom: 140,
+    paddingBottom: 140 + androidNavInset,
   },
   topHeaderNav: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
     marginBottom: 14,
     paddingHorizontal: 4,
+  },
+  headerDashTouch: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingLeft: 12,
+  },
+  headerDashLink: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#2F3B52',
   },
   categoryEyebrow: {
     fontSize: 12,
@@ -342,29 +383,63 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   orderCard: {
-    backgroundColor: 'rgba(243, 246, 250, 0.88)',
+    backgroundColor: 'rgba(243, 246, 250, 0.93)',
     borderRadius: 20,
-    padding: 18,
+    paddingVertical: 18,
+    paddingHorizontal: 18,
     marginBottom: 16,
-    borderStyle: 'dashed',
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
+    borderWidth: 1,
+    borderColor: 'rgba(203, 213, 225, 0.9)',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
     shadowRadius: 12,
     elevation: 3,
-    overflow: 'hidden',
-  },
-  orderCardAmberAccent: {
-    borderLeftWidth: 3,
-    borderLeftColor: '#D97706',
-    borderLeftStyle: 'solid',
   },
   orderCardGreenAccent: {
-    borderLeftWidth: 3,
+    borderLeftWidth: 3.5,
     borderLeftColor: '#16A34A',
-    borderLeftStyle: 'solid',
+  },
+  draftTicketWrap: {
+    marginBottom: 16,
+  },
+  draftCardTop: {
+    backgroundColor: 'rgba(243, 246, 250, 0.929)',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    borderTopWidth: 1,
+    borderRightWidth: 1,
+    borderBottomWidth: 0,
+    borderLeftWidth: 3.5,
+    borderTopColor: 'rgba(203, 213, 225, 0.9)',
+    borderRightColor: 'rgba(203, 213, 225, 0.9)',
+    borderLeftColor: '#D97706',
+    paddingTop: 18,
+    paddingHorizontal: 18,
+    paddingBottom: 6,
+  },
+  orderMidNotchImg: {
+    width: '100%',
+    height: 18,
+  },
+  draftCardBottom: {
+    backgroundColor: 'rgba(243, 246, 250, 0.929)',
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    borderTopWidth: 0,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderLeftWidth: 3.5,
+    borderRightColor: 'rgba(203, 213, 225, 0.9)',
+    borderBottomColor: 'rgba(203, 213, 225, 0.9)',
+    borderLeftColor: '#D97706',
+    paddingTop: 6,
+    paddingHorizontal: 18,
+    paddingBottom: 18,
   },
   orderHeaderRow: {
     flexDirection: 'row',
@@ -373,11 +448,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   poNumberEyebrow: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
-    color: '#D97706',
+    color: '#475569',
     letterSpacing: 0.5,
-    marginBottom: 2,
+    marginBottom: 3,
   },
   poNumber: {
     fontSize: 16,
@@ -385,82 +460,96 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   supplierTitle: {
-    fontSize: 15,
+    fontSize: 15.5,
     fontWeight: '700',
     color: '#0F172A',
-    lineHeight: 20,
+    lineHeight: 21,
   },
   urgentBreachPill: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FEE2E2',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 999,
   },
   urgentBreachPillText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
     color: '#991B1B',
   },
   triggerNotice: {
-    fontSize: 12.5,
+    fontSize: 13,
     color: '#475569',
-    lineHeight: 17,
+    lineHeight: 19,
     marginVertical: 10,
   },
   specRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 8,
+    alignItems: 'flex-start',
+    gap: 12,
+    paddingVertical: 9,
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
   },
   specLabel: {
-    fontSize: 13,
+    fontSize: 13.5,
     color: '#64748B',
     fontWeight: '500',
+    width: 112,
   },
   specValueBold: {
-    fontSize: 13,
+    flex: 1,
+    fontSize: 13.5,
     color: '#0F172A',
-    fontWeight: '600',
+    fontWeight: '700',
+    textAlign: 'right',
   },
   specValueDanger: {
-    fontSize: 13,
-    color: '#B03A3A',
-    fontWeight: '600',
+    flex: 1,
+    fontSize: 13.5,
+    color: '#B91C1C',
+    fontWeight: '700',
+    textAlign: 'right',
   },
 
-  // Perforated ticket notches (half-circles on left and right edges)
+  // Perforated ticket notches + iOS-safe dash segments
   ticketNotchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: -18,
-    marginVertical: 10,
+    marginLeft: -20,
+    marginRight: -18,
+    marginVertical: 12,
     height: 18,
   },
   ticketNotchLeft: {
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: 'rgba(240, 244, 248, 1)',
+    backgroundColor: '#E2E8F0',
     borderWidth: 1,
     borderColor: '#CBD5E1',
     marginLeft: -9,
   },
-  ticketDashedLine: {
+  ticketDashSegments: {
     flex: 1,
-    height: 0,
-    borderTopWidth: 1.5,
-    borderTopColor: '#CBD5E1',
-    borderStyle: 'dashed',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+  },
+  ticketDashItem: {
+    width: 5,
+    height: 1.5,
+    borderRadius: 1,
+    backgroundColor: '#CBD5E1',
   },
   ticketNotchRight: {
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: 'rgba(240, 244, 248, 1)',
+    backgroundColor: '#E2E8F0',
     borderWidth: 1,
     borderColor: '#CBD5E1',
     marginRight: -9,
@@ -470,54 +559,57 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
     paddingTop: 2,
   },
   deliveryLabel: {
-    fontSize: 12.5,
+    fontSize: 13.5,
     color: '#64748B',
     fontWeight: '500',
+    width: 80,
   },
   deliveryBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 999,
   },
   deliveryBadgeText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '600',
     color: '#166534',
   },
 
-  // Total directly on background
+  // Total directly on background (right-aligned column: Euro over TL)
   totalRowDirect: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     paddingHorizontal: 6,
-    marginBottom: 14,
+    marginBottom: 16,
   },
   totalLabelSmall: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
     color: '#475569',
+    marginTop: 4,
   },
   totalPriceWrap: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
+    alignItems: 'flex-end',
   },
   totalEuro: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '700',
     color: '#0F172A',
+    letterSpacing: -0.4,
   },
   totalTl: {
     fontSize: 14,
     fontWeight: '500',
     color: '#64748B',
+    marginTop: 2,
   },
 
   dispatchButton: {
@@ -544,13 +636,13 @@ const styles = StyleSheet.create({
 
   // Screen 11 Styles
   dispatchedBannerCard: {
-    backgroundColor: 'rgba(243, 246, 250, 0.92)',
+    backgroundColor: 'rgba(243, 246, 250, 0.94)',
     borderRadius: 20,
     padding: 24,
     alignItems: 'center',
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.8)',
+    borderColor: 'rgba(255, 255, 255, 0.85)',
   },
   greenCheckCircle: {
     width: 60,
@@ -568,7 +660,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   dispatchedNotice: {
-    fontSize: 13,
+    fontSize: 13.5,
     color: '#475569',
     fontWeight: '500',
   },
@@ -585,70 +677,113 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#166534',
   },
-  stepTrackRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
+  stepTrackBlock: {
+    paddingVertical: 14,
     marginVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
   },
-  stepTrackNode: {
+  stepDotsRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    paddingHorizontal: 22,
+    marginBottom: 8,
   },
-  trackDotGreen: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  trackRingGreen: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: '#16A34A',
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  trackInnerGreen: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: '#16A34A',
-    marginBottom: 4,
   },
-  trackDotGray: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#94A3B8',
-    marginBottom: 4,
+  trackRingGray: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  trackInnerGray: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#CBD5E1',
   },
   trackLineGreen: {
     flex: 1,
     height: 2,
     backgroundColor: '#16A34A',
-    marginTop: -16,
   },
-  trackLineGray: {
+  trackDashedWrap: {
     flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 3,
+  },
+  trackDashSeg: {
+    width: 5,
     height: 2,
+    borderRadius: 1,
     backgroundColor: '#CBD5E1',
-    marginTop: -16,
+  },
+  stepLabelsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
   },
   trackLabel: {
-    fontSize: 10,
-    color: '#64748B',
-    textAlign: 'center',
+    flex: 1,
+    fontSize: 11.5,
+    color: '#475569',
     fontWeight: '500',
+    lineHeight: 15,
   },
   confirmFieldRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 9,
+    alignItems: 'flex-start',
+    gap: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
   },
   confirmFieldLabel: {
-    fontSize: 13,
+    width: 72,
+    fontSize: 13.5,
     color: '#64748B',
     fontWeight: '500',
   },
   confirmFieldValueBold: {
-    fontSize: 13,
+    flex: 1,
+    fontSize: 13.5,
     color: '#0F172A',
-    fontWeight: '600',
+    fontWeight: '700',
+    textAlign: 'right',
+    lineHeight: 19,
+  },
+  statusGreenPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   confirmStatusGreen: {
-    fontSize: 13,
+    fontSize: 12.5,
     color: '#166534',
     fontWeight: '600',
   },

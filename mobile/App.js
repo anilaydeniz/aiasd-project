@@ -1,8 +1,9 @@
 // mobile/App.js
 // KitchenOps main mobile container with authentication flow & 5-tab navigation bar
-// Matches designer specification: Dashboard · Stock · Prep · Audit · AI Chat (5 x 78 dp = 390 dp)
+// Complete 13-screen implementation matching designer specification (Stage 1 + Stage 2)
+// Tab bar: Dashboard · Stock · Prep · Audit · AI Chat (5 x 78 dp = 390 dp)
 
-import React, { useState, Component } from 'react';
+import React, { useState, useEffect, Component } from 'react';
 import {
   StyleSheet,
   View,
@@ -13,8 +14,14 @@ import {
   Platform,
   StatusBar,
   Dimensions,
+  Keyboard,
 } from 'react-native';
 import LoginScreen from './LoginScreen';
+import DashboardScreen from './DashboardScreen';
+import InventoryScreen from './InventoryScreen';
+import FifoScreen from './FifoScreen';
+import ReceivingScreen from './ReceivingScreen';
+import AuditScreen from './AuditScreen';
 import PrepScreen from './PrepScreen';
 import OrderScreen from './OrderScreen';
 import ChatScreen from './ChatScreen';
@@ -49,31 +56,227 @@ class ErrorBoundary extends Component {
   }
 }
 
-// Minimal placeholder component for Stock and Audit tabs (as agreed in Section C of audit list)
-function PlaceholderScreen({ title, subtitle, iconName }) {
-  return (
-    <View style={styles.placeholderContainer}>
-      <View style={styles.placeholderCard}>
-        <View style={styles.placeholderIconWrap}>
-          <Icon name={iconName} size={48} color="#2F3B52" />
-        </View>
-        <Text style={styles.placeholderTitle}>{title}</Text>
-        <Text style={styles.placeholderSubtitle}>{subtitle}</Text>
-      </View>
-    </View>
-  );
-}
+const INITIAL_STOCK = {
+  pasta: 14.5,
+  sauce: 8.2,
+  cream: 3.5,
+  mozzarella: 4.2,
+  chicken: 12.0,
+  romaine: 6.5,
+};
+
+const INITIAL_AUDIT_EVENTS = [
+  {
+    id: 'ev-1',
+    category: 'Prep Deductions',
+    time: '14:22',
+    actor: 'Chef Ahmet',
+    code: '#TX-9042',
+    badgeType: 'green',
+    headline: '-10 Portions Rigatoni Pomodoro',
+    detail: '-1.20 kg Pasta, -0.80 kg Sauce',
+    isNegative: true,
+    note: 'Oldest Lot #P-201 prioritized',
+  },
+  {
+    id: 'ev-2',
+    category: 'Goods Receiving',
+    time: '11:05',
+    actor: 'Mehmet (Intake Staff)',
+    code: '#RC-881',
+    badgeType: 'green',
+    headline: '+20 L Cooking Cream 35%',
+    detail: 'Wholesale Dairy & Produce Logistics · INV-881',
+    isNegative: false,
+    note: 'Lot #LOT-8821 (Exp: Oct 20)',
+  },
+  {
+    id: 'ev-3',
+    category: 'Waste & Spoilage',
+    time: '09:30',
+    actor: 'Chef Ahmet',
+    code: '#WS-401',
+    badgeType: 'red',
+    headline: '-1.0 L Cooking Cream (Spoilage)',
+    detail: '',
+    isNegative: false,
+    note: 'Recorded Reason: Package seal ruptured during cold storage transport',
+  },
+];
+
+// Designer Section B: Exact mapping from screen route to highlighted bottom tab
+const ROUTE_TO_TAB = {
+  dashboard: 'dashboard',
+  receiving: 'dashboard',
+  order: 'dashboard',
+  stock: 'stock',
+  fifo: 'stock',
+  prep: 'prep',
+  audit: 'audit',
+  chat: 'chat',
+};
+
+const formatNowTime = () => {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+};
 
 export default function App() {
   const [session, setSession] = useState(null);
-  // Default to prep tab or dashboard tab
-  const [activeTab, setActiveTab] = useState('prep');
+  const [activeRoute, setActiveRoute] = useState('dashboard');
+  const [stock, setStock] = useState(INITIAL_STOCK);
+  const [lotVerified, setLotVerified] = useState(false);
+  const [lotDone, setLotDone] = useState(false);
+  const [receivedDone, setReceivedDone] = useState(false);
+  const [auditEvents, setAuditEvents] = useState(INITIAL_AUDIT_EVENTS);
+  const [globalToast, setGlobalToast] = useState('');
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const safeUser = session
     ? typeof session.user === 'object' && session.user !== null
       ? session.user.email || session.user.user || 'chef@kitchenops.internal'
       : String(session.user || 'chef@kitchenops.internal')
     : 'chef@kitchenops.internal';
+
+  const showToast = (msg) => {
+    setGlobalToast(msg);
+    setTimeout(() => setGlobalToast(''), 3500);
+  };
+
+  const navigate = (target) => {
+    const aliasMap = {
+      home: 'dashboard',
+      inventory: 'stock',
+      batch: 'fifo',
+      orders: 'order',
+      ai: 'chat',
+    };
+    const next = aliasMap[target] || target;
+    setActiveRoute(next);
+  };
+
+  const handleToggleVerifyLot = () => {
+    setLotVerified((prev) => {
+      const next = !prev;
+      if (next) {
+        setLotDone(true);
+        setAuditEvents((evs) => [
+          {
+            id: `ev-${Date.now()}`,
+            category: 'FIFO Verification',
+            time: formatNowTime(),
+            actor: 'Chef Ahmet',
+            code: `#FV-${104 + evs.length}`,
+            badgeType: 'green',
+            headline: 'Verified Sound: Cooking Cream 35%',
+            detail: 'Lot #LOT-8821 · Walk-in Chiller A · Shelf B-03',
+            isNegative: false,
+            note: 'Batch inspected and approved for FIFO service priority',
+          },
+          ...evs,
+        ]);
+      }
+      return next;
+    });
+  };
+
+  const handleDepleteStock = ({ recipeName, portions, pastaUsed, sauceUsed, isCreamRecipe }) => {
+    setStock((prev) => ({
+      ...prev,
+      pasta: Math.max(0, Number((prev.pasta - pastaUsed).toFixed(2))),
+      sauce: isCreamRecipe
+        ? prev.sauce
+        : Math.max(0, Number((prev.sauce - sauceUsed).toFixed(2))),
+      cream: isCreamRecipe
+        ? Math.max(0, Number((prev.cream - sauceUsed).toFixed(2)))
+        : prev.cream,
+    }));
+    setAuditEvents((evs) => [
+      {
+        id: `ev-${Date.now()}`,
+        category: 'Prep Depletion',
+        time: formatNowTime(),
+        actor: 'Chef Ahmet',
+        code: `#TX-${9042 + evs.length}`,
+        badgeType: 'blue',
+        headline: `${portions} Portions · ${recipeName}`,
+        detail: `-${pastaUsed.toFixed(2)} kg Pasta · -${sauceUsed.toFixed(2)} ${isCreamRecipe ? 'L Cream' : 'kg Sauce'}`,
+        isNegative: true,
+        note: 'FIFO Lot #P-201 automatically depleted',
+      },
+      ...evs,
+    ]);
+  };
+
+  const handleConfirmWaste = (qty, reason) => {
+    setStock((prev) => ({
+      ...prev,
+      cream: Math.max(0, Number((prev.cream - qty).toFixed(2))),
+    }));
+    setLotDone(true);
+    setAuditEvents((prev) => [
+      {
+        id: `ev-${Date.now()}`,
+        category: 'Waste & Spoilage',
+        time: formatNowTime(),
+        actor: 'Chef Ahmet',
+        code: `#WS-${402 + prev.length}`,
+        badgeType: 'red',
+        headline: `-${qty.toFixed(1)} L Cooking Cream (${reason})`,
+        detail: '',
+        isNegative: false,
+        note: `Recorded Reason: ${reason} · Lot #LOT-8821`,
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleCompleteReceiving = (rows, supplier, invoice) => {
+    setStock((prev) => {
+      const next = { ...prev };
+      rows.forEach((r) => {
+        const amount = parseFloat(r.q) || 0;
+        if (amount <= 0) return;
+        const lower = (r.name || '').toLowerCase();
+        if (lower.includes('cream')) next.cream = Number((next.cream + amount).toFixed(2));
+        else if (lower.includes('pasta') || lower.includes('rigatoni'))
+          next.pasta = Number((next.pasta + amount).toFixed(2));
+        else if (lower.includes('sauce')) next.sauce = Number((next.sauce + amount).toFixed(2));
+      });
+      return next;
+    });
+    setReceivedDone(true);
+    const first = rows[0];
+    setAuditEvents((prev) => [
+      {
+        id: `ev-${Date.now()}`,
+        category: 'Goods Receiving',
+        time: formatNowTime(),
+        actor: 'Mehmet (Intake Staff)',
+        code: `#RC-${882 + prev.length}`,
+        badgeType: 'green',
+        headline: `+${first?.q || '1'} ${first?.name || 'Inbound Items'}`,
+        detail: `${supplier || 'Supplier'} · ${invoice || 'INV-2026-881'}`,
+        isNegative: false,
+        note: `${rows.length} line item${rows.length === 1 ? '' : 's'} verified into active stock`,
+      },
+      ...prev,
+    ]);
+    showToast('Inbound delivery verified and added to Active Stock.');
+  };
 
   // 5 standard tabs matching designer specification (5 x 78 dp = 390 dp)
   const TABS = [
@@ -84,6 +287,8 @@ export default function App() {
     { key: 'chat', label: 'AI Chat', icon: 'tab_ai_chat' },
   ];
 
+  const highlightedTab = ROUTE_TO_TAB[activeRoute] || 'dashboard';
+
   return (
     <ErrorBoundary>
       <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent={true} />
@@ -92,6 +297,7 @@ export default function App() {
           <LoginScreen
             onLoginSuccess={(user, token) => {
               setSession({ user, token });
+              setActiveRoute('dashboard');
             }}
           />
         ) : (
@@ -101,75 +307,101 @@ export default function App() {
             resizeMode="cover"
           >
             <View style={styles.mainContent}>
-              {activeTab === 'dashboard' && (
+              {activeRoute === 'dashboard' && (
+                <DashboardScreen
+                  stock={stock}
+                  lotDone={lotDone}
+                  receivedDone={receivedDone}
+                  onNavigate={navigate}
+                  onLogout={() => setSession(null)}
+                />
+              )}
+              {activeRoute === 'stock' && (
+                <InventoryScreen stock={stock} onNavigate={navigate} />
+              )}
+              {activeRoute === 'fifo' && (
+                <FifoScreen
+                  stock={stock}
+                  lotVerified={lotVerified}
+                  onToggleVerify={handleToggleVerifyLot}
+                  onConfirmWaste={handleConfirmWaste}
+                  onNavigate={navigate}
+                />
+              )}
+              {activeRoute === 'receiving' && (
+                <ReceivingScreen
+                  onCompleteReceiving={handleCompleteReceiving}
+                  onNavigate={navigate}
+                />
+              )}
+              {activeRoute === 'order' && (
                 <OrderScreen
                   user={safeUser}
-                  onNavigate={(tab) => setActiveTab(tab)}
+                  onNavigate={navigate}
                   onLogout={() => setSession(null)}
                 />
               )}
-              {activeTab === 'stock' && (
-                <PlaceholderScreen
-                  title="Live Pantry Stock"
-                  subtitle="FIFO batch rotation & real-time inventory levels will be available in the upcoming release."
-                  iconName="box"
-                />
-              )}
-              {activeTab === 'prep' && (
+              {activeRoute === 'prep' && (
                 <PrepScreen
                   user={safeUser}
-                  onNavigate={(tab) => setActiveTab(tab)}
+                  stock={stock}
+                  onDepleteStock={handleDepleteStock}
+                  onNavigate={navigate}
                   onLogout={() => setSession(null)}
                 />
               )}
-              {activeTab === 'audit' && (
-                <PlaceholderScreen
-                  title="Audit & History"
-                  subtitle="Complete digital audit trail for inventory corrections and supplier intakes."
-                  iconName="clock"
-                />
+              {activeRoute === 'audit' && (
+                <AuditScreen events={auditEvents} onNavigate={navigate} />
               )}
-              {activeTab === 'chat' && (
+              {activeRoute === 'chat' && (
                 <ChatScreen
                   user={safeUser}
-                  onNavigate={(tab) => setActiveTab(tab)}
+                  onNavigate={navigate}
                   onLogout={() => setSession(null)}
                 />
               )}
             </View>
 
-            {/* 5-Tab Bottom Navigation Bar matching designer specification */}
-            <View style={styles.bottomTabBar}>
-              {TABS.map((tab) => {
-                const isSelected = activeTab === tab.key;
-                return (
-                  <TouchableOpacity
-                    key={tab.key}
-                    style={styles.tabItem}
-                    onPress={() => setActiveTab(tab.key)}
-                    activeOpacity={0.7}
-                  >
-                    <Icon
-                      name={tab.icon}
-                      size={24}
-                      style={[
-                        styles.tabIcon,
-                        isSelected ? styles.tabIconSelected : styles.tabIconUnselected,
-                      ]}
-                    />
-                    <Text
-                      style={[
-                        styles.tabLabel,
-                        isSelected ? styles.tabLabelSelected : styles.tabLabelUnselected,
-                      ]}
-                      numberOfLines={1}
+            {/* Global In-App Toast */}
+            {globalToast ? (
+              <View style={styles.globalToast}>
+                <Icon name="check" size={18} color="#16A34A" />
+                <Text style={styles.globalToastText}>{globalToast}</Text>
+              </View>
+            ) : null}
+
+            {/* 5-Tab Bottom Navigation Bar — auto-hides while keyboard is open so inputs are never blocked */}
+            {!keyboardVisible && (
+              <View style={styles.bottomTabBar}>
+                {TABS.map((tab) => {
+                  const isSelected = highlightedTab === tab.key;
+                  return (
+                    <TouchableOpacity
+                      key={tab.key}
+                      style={styles.tabItem}
+                      onPress={() => navigate(tab.key)}
+                      activeOpacity={0.7}
                     >
-                      {tab.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+                      <Icon
+                        name={tab.icon}
+                        size={24}
+                        color={isSelected ? '#1E293B' : '#5E6E85'}
+                        style={styles.tabIcon}
+                      />
+                      <Text
+                        style={[
+                          styles.tabLabel,
+                          isSelected ? styles.tabLabelSelected : styles.tabLabelUnselected,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {tab.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
           </ImageBackground>
         )}
       </SafeAreaView>
@@ -180,7 +412,6 @@ export default function App() {
 const screenH = Dimensions.get('screen').height;
 const windowH = Dimensions.get('window').height;
 const rawDiff = screenH - windowH;
-// Software navigation bar inset: guarantees that on Android 3-button navigation devices, the bar is lifted 48+ dp safely above system buttons (identical to Instagram)
 const androidNavInset = Platform.OS === 'android' ? Math.max(rawDiff > 16 ? rawDiff : 48, 48) : 0;
 
 const styles = StyleSheet.create({
@@ -229,68 +460,47 @@ const styles = StyleSheet.create({
     height: 24,
     marginBottom: 3,
   },
-  tabIconSelected: {
-    opacity: 1,
-  },
-  tabIconUnselected: {
-    opacity: 0.65,
-  },
   tabLabel: {
     fontSize: 10.5,
     textAlign: 'center',
   },
   tabLabelSelected: {
     color: '#1E293B',
-    fontWeight: '700',
+    fontWeight: '600',
   },
   tabLabelUnselected: {
     color: '#5E6E85',
     fontWeight: '500',
   },
 
-  // Placeholder screen styles
-  placeholderContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-    paddingBottom: 140,
-  },
-  placeholderCard: {
-    backgroundColor: 'rgba(243, 246, 250, 0.90)',
-    borderRadius: 20,
-    padding: 28,
-    alignItems: 'center',
-    maxWidth: 340,
+  // Global Toast
+  globalToast: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 76 + androidNavInset,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.8)',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  placeholderIconWrap: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: '#EDF2F7',
-    justifyContent: 'center',
+    borderColor: '#CBD5E1',
+    borderLeftWidth: 4,
+    borderLeftColor: '#16A34A',
+    padding: 14,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    gap: 10,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 8,
+    zIndex: 30,
   },
-  placeholderTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  placeholderSubtitle: {
-    fontSize: 13,
-    color: '#64748B',
-    textAlign: 'center',
-    lineHeight: 18,
+  globalToastText: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#1A202C',
   },
 
   // Error boundary styles
