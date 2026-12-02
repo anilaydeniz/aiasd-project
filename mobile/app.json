@@ -25,7 +25,13 @@
       }
     },
     "plugins": [
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow KitchenOps to access your camera to scan ingredient barcodes and delivery lot QR codes."
+        }
+      ]
     ],
     "extra": {
       "eas": {
