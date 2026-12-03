@@ -43,10 +43,10 @@ class ReportResponse(BaseModel):
 
 def ask_model(prompt: str) -> str:
     """Calls external LLM model or returns context-aware culinary response."""
-    api_key = os.getenv("LLM_API_KEY")
+    api_key = (os.getenv("LLM_API_KEY") or "").strip()
 
     if api_key and api_key != "mock-dev-key" and not api_key.startswith("mock"):
-        # Real LLM API call (Gemini REST API endpoint) with strict 20-second timeout
+        # Real LLM API call (Gemini REST API endpoint) with fast model priority & fallback
         payload = {
             "contents": [
                 {
@@ -56,7 +56,11 @@ def ask_model(prompt: str) -> str:
             ]
         }
         data = json.dumps(payload).encode("utf-8")
-        for model_name in ("gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest"):
+        for model_name in (
+            "gemini-flash-lite-latest",
+            "gemini-flash-latest",
+            "gemini-3.5-flash-lite",
+        ):
             url = (
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
                 f"{model_name}:generateContent?key={api_key}"
@@ -65,7 +69,7 @@ def ask_model(prompt: str) -> str:
                 url, data=data, headers={"Content-Type": "application/json"}
             )
             try:
-                with urllib.request.urlopen(req, timeout=20.0) as resp:
+                with urllib.request.urlopen(req, timeout=10.0) as resp:
                     result = json.loads(resp.read().decode("utf-8"))
                     candidates = result.get("candidates", [])
                     if candidates and "content" in candidates[0]:
@@ -73,11 +77,9 @@ def ask_model(prompt: str) -> str:
                         if parts and "text" in parts[0]:
                             return parts[0]["text"].strip()
                     return "KitchenOps AI: I processed your kitchen query successfully."
-            except urllib.error.HTTPError:
-                # Try next Gemini model or fall back to culinary heuristics
+            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, Exception):
+                # Try next Gemini model before falling back to culinary heuristics
                 continue
-            except (urllib.error.URLError, TimeoutError, Exception):
-                break
 
     # Extract the actual chef question (avoid matching static system instructions)
     chef_question = (
