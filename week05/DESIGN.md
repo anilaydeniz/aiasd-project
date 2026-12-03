@@ -4,13 +4,13 @@
 
 | Component | What it does | REQ |
 |---|---|---|
-| Server: login | Sends a 4-digit code to an e-mail address, checks it and issues a session token | REQ-001 |
-| Server: inventory & recipes | Depletes raw ingredient stocks based on recipe bills of materials when dish preparations are logged | REQ-002, REQ-004 |
-| Server: restock logistics | Monitors ingredient safety thresholds and appends required replenishment quantities to pending supplier purchase orders | REQ-003, REQ-005 |
-| Server: AI chat | Answers chef pantry queries via Google Gemini API with low-stock alerts, recipes and 20 msg/day quota | REQ-009 |
-| Database & storage | Stores user credentials, active stock counts, supplier purchase orders and chat quotas in server/data/kitchenops_db.json | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-009 |
-| Mobile client | Provides kitchen staff with responsive dish preparation logging, inbound receiving intake, FIFO batch inspection and AI chat | REQ-002, REQ-004, REQ-005, REQ-006, REQ-009 |
-| Web client | Provides restaurant managers with live inventory monitoring, consumption audit trails, and supplier purchase order dispatch | REQ-003, REQ-006, REQ-007 |
+| Server: login (`server/course_login.py`, `server/main.py`) | Sends a 4-digit code via Brevo HTTPS REST API (SMTP fallback), verifies it (plus review account bypass), and issues a Bearer session token | REQ-001 |
+| Server: inventory & recipes (`server/prep.py`) | Depletes raw ingredient stocks based on recipe bills of materials when dish preparations are logged and serves live inventory levels | REQ-002, REQ-004 |
+| Server: restock logistics (`server/orders.py`) | Monitors ingredient safety thresholds and manages replenishment purchase orders and supplier dispatch | REQ-003, REQ-005 |
+| Server: AI chat & moderation (`server/chat.py`) | Answers chef pantry queries via Google Gemini API (`gemini-flash-latest`) with 20 msg/day quota and records user answer reports | REQ-009, REQ-010 |
+| Persistent storage (`server/storage.py`) | Stores active stock counts, supplier purchase orders, daily chat quotas, and AI reports in `server/data/kitchenops_db.json` on the Render server disk | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-009, REQ-010 |
+| Mobile client (`mobile/`, via Google Play) | React Native / Expo 13-screen Android app providing login, dashboard, prep depletion, live inventory with camera barcode scanner, FIFO tracker, goods receiving, purchase orders, audit log, and AI chat | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-009, REQ-010 |
+| Web client (`web/`, mounted at `/web`) | Static HTML/CSS/JS client served by FastAPI on Render for manager login, live stock viewing, prep logging, and supplier purchase order dispatch | REQ-001, REQ-002, REQ-003, REQ-006, REQ-007 |
 
 ## Architecture
 
@@ -18,24 +18,28 @@
 flowchart TB
     subgraph Clients["Presentation Layer (Clients)"]
         direction LR
-        chef_mobile["Mobile Client (Kitchen Line Staff & Receivers)"]
-        mgr_web["Web Client (Restaurant & Purchasing Managers)"]
+        play_store["Google Play Store (com.anilaydeniz.kitchenops)"]
+        chef_mobile["Mobile Client (React Native / Expo Android App)"]
+        mgr_web["Web Client (Browser at /web)"]
     end
 
-    subgraph Backend["Application Layer (FastAPI Server)"]
+    subgraph Backend["Application Layer (FastAPI Server on Render)"]
         direction TB
         server_login["Server: Login (/auth/code, /auth/token, /auth/me)"]
-        server_inventory["Server: Inventory & Recipes (Stock Depletion Engine)"]
-        server_restock["Server: Restock Logistics (Safety Threshold & PO Generator)"]
-        server_chat["Server: AI Chat Assistant (/chat)"]
+        server_inventory["Server: Inventory & Recipes (/prep/portions, /inventory/levels)"]
+        server_restock["Server: Restock Logistics (/orders/replenish, /orders/dispatch)"]
+        server_chat["Server: AI Chat & Reporting (/chat, /chat/report)"]
     end
 
     subgraph Storage["Data & External Services Layer"]
         direction LR
         db[("Persistent Storage (server/data/kitchenops_db.json)")]
-        email_svc["SMTP / E-mail Gateway (OTP Dispatch)"]
-        llm_api["Google Gemini LLM API (Kitchen Assistant)"]
+        email_svc["Brevo E-mail Service (HTTPS REST / SMTP fallback)"]
+        llm_api["Google Gemini LLM API (gemini-flash-latest)"]
     end
+
+    %% Store distribution
+    play_store -.->|"Installs Android app"| chef_mobile
 
     %% Client to Server interactions
     chef_mobile -->|"1. Request code & submit OTP"| server_login
@@ -73,16 +77,16 @@ flowchart TB
 * **Responsibility:** Continuously evaluates inventory levels against configured safety thresholds under REQ-003 and REQ-005. When an ingredient's count falls below safety minimums (e.g., cooking cream dropping below 5 liters), it automatically appends calculated reorder increments (e.g., +20 liters) to the pending wholesale supplier purchase order sheet.
 * **Supplier Dispatch:** Aggregates restock entries into itemized purchase orders for single-click manager approval and wholesale email dispatch.
 
-### 4. Server: AI Chat Assistant (`server/chat.py`)
-* **Responsibility:** Implements the conversational kitchen assistant under REQ-009. Answers chef queries with current pantry levels, low-stock warnings, and recipe formulations using Google Gemini REST API.
-* **Security and Quota:** Requires authenticated Bearer token (HTTP 401), limits each chef to 20 messages per calendar day (HTTP 429), isolates prompts to authenticated user context only, and handles upstream LLM failures with HTTP 503 within a strict 20-second timeout.
+### 4. Server: AI Chat Assistant & Content Reporting (`server/chat.py`)
+* **Responsibility:** Implements the conversational kitchen assistant under REQ-009 and user answer reporting under REQ-010. Answers chef queries with current pantry levels, low-stock warnings, and recipe formulations using the Google Gemini REST API (`gemini-flash-latest`).
+* **Security and Quota:** Requires authenticated Bearer token (HTTP 401), reads `LLM_API_KEY` solely from Render environment variables, limits each chef to 20 messages per calendar day (HTTP 429), persists answer reports via `POST /chat/report`, and handles upstream LLM failures within a strict 20-second timeout.
 
 ### 5. Server: Data Persistence Across Restarts (§5.2)
-* **Persistent Storage File:** Server data persists across server process restarts in `server/data/kitchenops_db.json` (ingredient stock inventory, active purchase orders, and daily chat quota counters).
+* **Persistent Storage File:** Server data persists across server process restarts in `server/data/kitchenops_db.json` on the Render server disk (ingredient stock inventory, active purchase orders, daily chat quota counters, and AI reports).
 
 ### 6. Mobile Client (`mobile/`)
-* **Target Viewport:** Calibrated for mobile screens approximately 390 px wide under REQ-006.
-* **Screens:** `LoginScreen.js` (REQ-001), `PrepScreen.js` (REQ-002), `OrderScreen.js` (REQ-003), and `ChatScreen.js` (REQ-009) with tab navigation.
+* **Target Viewport:** Calibrated for Android mobile screens approximately 390 px wide under REQ-006, distributed via Google Play (`com.anilaydeniz.kitchenops`).
+* **Screens:** `LoginScreen.js` (REQ-001 + Demo review login), `DashboardScreen.js`, `PrepScreen.js` (REQ-002 + Success & Revert), `InventoryScreen.js` (with `expo-camera` barcode scanner), `FifoScreen.js` (REQ-004 + Waste sheet), `ReceivingScreen.js` (REQ-005 + crate barcode scanner), `OrderScreen.js` (REQ-003 + Dispatched), `AuditScreen.js`, and `ChatScreen.js` (REQ-009, REQ-010) wired in `App.js`.
 
 ### 7. Web Client (`web/`)
 * **Target Viewport:** Desktop and tablet dashboards for restaurant managers.
