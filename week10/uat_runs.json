@@ -45,6 +45,105 @@
       "minutes": 2,
       "note": "Özge found the low-stock Cooking Cream and sent a new order to the supplier.",
       "evidence": "uat/220504031_UAT-03.jpg"
+    },
+    {
+      "uat": "UAT-01",
+      "participant": "outside: Ali A.",
+      "kind": "uat",
+      "device": "Samsung Galaxy A13,Andoid 14",
+      "version": "1.0.6 (8)",
+      "result": "done",
+      "minutes": 1,
+      "note": "He easily recorded 10 portions of Rigatoni and saw the stock drop right away without getting stuck.",
+      "evidence": ""
+    },
+    {
+      "uat": "UAT-04",
+      "participant": "outside: Ali A.",
+      "kind": "uat",
+      "device": "Samsung Galaxy A13,Andoid 14",
+      "version": "1.0.6 (8)",
+      "result": "done",
+      "minutes": 2,
+      "note": "When he asked the kitchen assistant about cream stock, he found both the answer and the remaining daily quota clear on screen.",
+      "evidence": "uat/outside-ali-a_UAT-04.jpg"
+    },
+    {
+      "uat": "UAT-05",
+      "participant": "outside: Ali A.",
+      "kind": "uat",
+      "device": "Samsung Galaxy A13,Andoid 14",
+      "version": "1.0.6 (8)",
+      "result": "done with help",
+      "minutes": 2,
+      "note": "He submitted a report on the assistant's reply with a short reason and saw the confirmation notice appear.",
+      "evidence": "uat/outside-ali-a_UAT-05.jpg"
+    },
+    {
+      "uat": "UAT-01",
+      "participant": "outside: Selahattin A.",
+      "kind": "uat",
+      "device": "Techno Spark 7,Android 11",
+      "version": "1.0.6 (8)",
+      "result": "done",
+      "minutes": 1,
+      "note": "He easily checked that the stock dropped after logging 10 portions of Rigatoni Pomodoro.",
+      "evidence": ""
+    },
+    {
+      "uat": "UAT-06",
+      "participant": "outside: Selahattin A.",
+      "kind": "uat",
+      "device": "Techno Spark 7,Android 11",
+      "version": "1.0.6 (8)",
+      "result": "done",
+      "minutes": 2,
+      "note": "When he intentionally entered a wrong 4-digit code at login, he saw the error message clearly and took a screenshot.",
+      "evidence": "uat/outside-selahattin-a_UAT-06.jpg"
+    },
+    {
+      "uat": "UAT-02",
+      "participant": "outside: Selahattin A.",
+      "kind": "uat",
+      "device": "Techno Spark 7,Android 11",
+      "version": "1.0.6 (8)",
+      "result": "done",
+      "minutes": 1,
+      "note": "He completed passwordless sign-in smoothly with the real 4-digit code from his email and captured the opened account screen.",
+      "evidence": "uat/outside-selahattin-a_UAT-02.jpg"
+    },
+    {
+      "uat": "UAT-01",
+      "participant": "outside: Gönül Y.",
+      "kind": "uat",
+      "device": "Samsung Galaxy A21s, Android 12",
+      "version": "1.0.6 (8)",
+      "result": "done",
+      "minutes": 1,
+      "note": "She logged 10 portions of Rigatoni Pomodoro in the app and saw the stock drop without getting stuck.",
+      "evidence": ""
+    },
+    {
+      "uat": "UAT-03",
+      "participant": "outside: Gönül Y.",
+      "kind": "uat",
+      "device": "Samsung Galaxy A21s, Android 12",
+      "version": "1.0.6 (8)",
+      "result": "done",
+      "minutes": 1,
+      "note": "She found the ingredient below critical stock, sent a new supplier order, and captured the confirmation screen showing the order was sent",
+      "evidence": "uat/outside-gonul-y_UAT-03.jpg"
+    },
+    {
+      "uat": "UAT-04",
+      "participant": "outside: Gönül Y.",
+      "kind": "uat",
+      "device": "Samsung Galaxy A21s, Android 12",
+      "version": "1.0.6 (8)",
+      "result": "done",
+      "minutes": 2,
+      "note": "When she asked the kitchen assistant about cream stock and whether an order was needed, she saw the response and remaining quota clearly on screen and took a screenshot.",
+      "evidence": "uat/outside-gonul-y_UAT-04.jpg"
     }
   ]
 }
