@@ -87,6 +87,8 @@ export default function InventoryScreen({ stock, onNavigate }) {
           modernScanSubRef.current.remove();
           modernScanSubRef.current = null;
         }
+        // User closed/cancelled native OS scanner — do NOT open a second fallback camera screen
+        return;
       }
     }
 

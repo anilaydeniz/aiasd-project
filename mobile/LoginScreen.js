@@ -166,11 +166,12 @@ export default function LoginScreen({ onLoginSuccess }) {
         }
       } else {
         setLoading(false);
-        const err =
-          res.data && res.data.detail
-            ? res.data.detail
-            : 'Wrong code. Check the e-mail and try again.';
-        setMessage(typeof err === 'string' ? err : 'Wrong code. Check the e-mail and try again.');
+        const rawErr = res.data && typeof res.data.detail === 'string' ? res.data.detail : '';
+        const friendlyErr =
+          !rawErr || /wrong code/i.test(rawErr)
+            ? 'Wrong code. Check the e-mail and try again.'
+            : rawErr;
+        setMessage(friendlyErr);
         setIsError(true);
       }
     } catch (e) {
