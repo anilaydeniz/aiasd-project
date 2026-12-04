@@ -75,7 +75,7 @@ def ask_model(prompt: str) -> str:
                     if candidates and "content" in candidates[0]:
                         parts = candidates[0]["content"].get("parts", [])
                         if parts and "text" in parts[0]:
-                            return parts[0]["text"].strip()
+                            return parts[0]["text"].strip().replace("**", "")
                     return "KitchenOps AI: I processed your kitchen query successfully."
             except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, Exception):
                 # Try next Gemini model before falling back to culinary heuristics
@@ -89,7 +89,33 @@ def ask_model(prompt: str) -> str:
     )
     q_lower = chef_question.lower()
 
-    # Dynamic, context-aware kitchen assistant logic matching the chef's intent:
+    # Dynamic, context-aware kitchen assistant logic matching the chef's intent & language:
+    is_tr = any(ch in q_lower for ch in ["ç", "ğ", "ı", "ö", "ş", "ü"]) or any(
+        w in q_lower
+        for w in [
+            "merhaba",
+            "selam",
+            "günaydın",
+            "iyi günler",
+            "nasılsın",
+            "naber",
+            "ne haber",
+            "napıyorsun",
+            "iyiyim",
+            "teşekkür",
+            "sağol",
+            "yardım",
+            "stok",
+            "krema",
+            "makarna",
+            "domates",
+            "sipariş",
+            "tarif",
+            "israf",
+            "kaç",
+        ]
+    )
+
     if any(
         w in q_lower
         for w in [
@@ -104,16 +130,28 @@ def ask_model(prompt: str) -> str:
             "good afternoon",
             "good evening",
             "how are you",
+            "what's up",
+            "whats up",
             "nasılsın",
+            "naber",
+            "ne haber",
+            "napıyorsun",
             "help",
             "yardım",
         ]
     ):
+        if is_tr:
+            return (
+                "Merhaba Şef! İyiyim, teşekkürler — sen nasılsın? "
+                "İstersen sohbet edebiliriz, istersen de canlı mutfak stokları, FIFO son kullanma tarihleri, tarif porsiyonları veya siparişler hakkında yardımcı olabilirim."
+            )
         return (
-            "Hello Chef! I am your KitchenOps AI Assistant. "
-            "Ask me about live inventory levels, expiring FIFO batches, recipe portions, waste logs, or draft orders — how can I help?"
+            "Hello Chef! Doing great, thanks — how are you? "
+            "Feel free to chat anytime, or ask me about live inventory levels, expiring FIFO batches, recipe portions, waste logs, or draft orders."
         )
     elif any(w in q_lower for w in ["thanks", "thank you", "teşekkür", "sağol", "great", "ok"]):
+        if is_tr:
+            return "Rica ederim Şef! Stok, FIFO partileri, tarifler veya başka bir konuda her zaman yazabilirsin."
         return "You're welcome, Chef! Let me know whenever you want to check stock, FIFO lots, recipes, or purchase orders."
     elif any(w in q_lower for w in ["cream", "krema"]):
         return (
@@ -211,12 +249,15 @@ def _generate_ai_reply(user_message: str, user_email: str) -> str:
     recipes_summary = ", ".join(RECIPES.keys())
 
     system_instruction = (
-        f"You are KitchenOps AI Assistant, serving head chef {user_email}. "
-        f"Reply naturally in the same language the chef writes in (Turkish or English). "
-        f"For casual greetings or small talk (like 'hello' or 'how are you'), reply warmly and briefly without dumping inventory alerts unless asked. "
-        f"When asked about kitchen stock, FIFO expiry, recipes, or orders, use these live figures: "
+        f"You are KitchenOps AI Assistant, a friendly and knowledgeable helper for commercial kitchen staff. "
+        f"CRITICAL LANGUAGE RULE: Detect the language ONLY from the Chef question below (ignore the user's email or name). "
+        f"If the Chef question is written in English, you MUST reply 100% in English. "
+        f"If the Chef question is written in Turkish, you MUST reply 100% in Turkish. "
+        f"GENERAL CHAT RULE: Freely and warmly answer ANY general or casual question (such as greetings, 'how are you', 'nasılsın', 'naber', everyday questions, unit conversions, general cooking advice, or casual chat) without refusing or dumping stock reports unless the chef asks about stock. "
+        f"When the chef asks about kitchen stock, FIFO expiry, recipes, or orders, use these live KitchenOps numbers: "
         f"Current pantry stock: {pantry_summary}. Low stock ingredients below 5kg/L buffer: {low_stock}. "
-        f"Available recipes: {recipes_summary}. Be concise and helpful."
+        f"Available recipes: {recipes_summary}. "
+        f"Write clean plain text with no markdown asterisks (**). Be concise and helpful."
     )
     prompt = f"{system_instruction}\n\nChef question: {user_message}"
     return ask_model(prompt)

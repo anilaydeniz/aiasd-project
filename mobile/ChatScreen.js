@@ -26,45 +26,59 @@ const windowH = Dimensions.get('window').height;
 const rawDiff = screenH - windowH;
 const androidNavInset = Platform.OS === 'android' ? Math.max(rawDiff > 16 ? rawDiff : 48, 48) : 0;
 
+const createInitialMessages = () => [
+  {
+    id: `msg-welcome-${Date.now()}`,
+    sender: 'assistant',
+    text: "Hello Chef! I'm KitchenOps AI Assistant. Ask me anything about live pantry stock, FIFO expiry dates, recipes, supplier orders, or any general question.",
+    isAi: true,
+    hasAction: false,
+    actionText: null,
+  },
+];
+
 export default function ChatScreen({ user, onNavigate, onLogout }) {
-  const [messages, setMessages] = useState([
-    {
-      id: 'msg-user-1',
-      sender: 'user',
-      text: 'How much Cooking Cream 35% do we have left, and do I need to reorder?',
-      isAi: false,
-    },
-    {
-      id: 'msg-ai-1',
-      sender: 'assistant',
-      text: 'Cooking Cream 35% is at 3.50 L, which is below the 5.0 L safety buffer (deficit 1.50 L). A draft purchase order for 4 crates x 5 L (20 L) is ready for your review.',
-      isAi: true,
-      hasAction: true,
-      actionText: 'Review Draft Order',
-    },
-  ]);
+  const [messages, setMessages] = useState(createInitialMessages);
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState(false);
-  const [quotaRemaining, setQuotaRemaining] = useState(16);
+  const [quotaRemaining, setQuotaRemaining] = useState(20);
   const [errorBanner, setErrorBanner] = useState('');
   const [reportModalVisible, setReportModalVisible] = useState(false);
   const [reportedMessageId, setReportedMessageId] = useState(null);
   const [reportToast, setReportToast] = useState('');
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [androidKbPad, setAndroidKbPad] = useState(0);
 
   const scrollViewRef = useRef();
+
+  // Reset chat history & quota cleanly whenever the signed-in user changes
+  useEffect(() => {
+    setMessages(createInitialMessages());
+    setQuotaRemaining(20);
+    setInputMessage('');
+    setErrorBanner('');
+  }, [user]);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const showSub = Keyboard.addListener(showEvent, () => {
+    const showSub = Keyboard.addListener(showEvent, (e) => {
       setKeyboardOpen(true);
+      if (Platform.OS === 'android') {
+        const kbH = e?.endCoordinates?.height || 0;
+        // Detect if Android edge-to-edge did NOT shrink the window automatically
+        const currentWinH = Dimensions.get('window').height;
+        const shrunkBy = screenH - currentWinH;
+        const alreadyResized = shrunkBy > kbH * 0.65 && kbH > 0;
+        setAndroidKbPad(alreadyResized ? 10 : Math.max(kbH + 8, 12));
+      }
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });
-      }, 80);
+      }, 100);
     });
     const hideSub = Keyboard.addListener(hideEvent, () => {
       setKeyboardOpen(false);
+      setAndroidKbPad(0);
     });
     return () => {
       showSub.remove();
@@ -83,15 +97,28 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
 
   const getCulinaryFallbackReply = (prompt) => {
     const p = (prompt || '').toLowerCase().trim();
-    if (/^(hello|hi|hey|merhaba|selam|günaydın|iyi günler|good morning|good afternoon|good evening)\b|how are you|nasılsın|\bhelp\b|yardım/.test(p)) {
+    const isTr =
+      /[çğıöşü]/.test(p) ||
+      /\b(merhaba|selam|günaydın|iyi günler|nasılsın|naber|ne haber|napıyorsun|teşekkür|sağol|yardım|stok|krema|makarna|domates|sipariş|tarif|israf)\b/.test(
+        p
+      );
+    if (
+      /^(hello|hi|hey|merhaba|selam|günaydın|iyi günler|good morning|good afternoon|good evening)\b|how are you|what'?s up|nasılsın|naber|ne haber|napıyorsun|\bhelp\b|yardım/.test(
+        p
+      )
+    ) {
       return {
-        text: "Hello Chef! I'm your KitchenOps AI Assistant. Ask me about live inventory levels, expiring FIFO batches, recipe portions, waste logs, or draft orders — how can I help?",
+        text: isTr
+          ? 'Merhaba Şef! İyiyim, teşekkürler — sen nasılsın? İstersen sohbet edebiliriz, istersen de canlı mutfak stokları, FIFO son kullanma tarihleri, tarif porsiyonları veya siparişler hakkında yardımcı olabilirim.'
+          : "Hello Chef! Doing great, thanks — how are you? Feel free to chat anytime, or ask me about live inventory levels, expiring FIFO batches, recipe portions, waste logs, or draft orders.",
         actionText: null,
       };
     }
     if (/^(thanks|thank you|teşekkür|sağol|ok|tamam|great)\b/.test(p)) {
       return {
-        text: "You're welcome, Chef! Let me know whenever you want to check stock, FIFO lots, recipes, or purchase orders.",
+        text: isTr
+          ? 'Rica ederim Şef! Stok, FIFO partileri, tarifler veya başka bir konuda her zaman yazabilirsin.'
+          : "You're welcome, Chef! Let me know whenever you want to check stock, FIFO lots, recipes, or purchase orders.",
         actionText: null,
       };
     }
@@ -381,11 +408,14 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
         ) : null}
       </ScrollView>
 
-      {/* Fixed Bottom Input Area — snaps right above keyboard when open, above Tab Bar when closed */}
+      {/* Fixed Bottom Input Area — lifts cleanly above keyboard on both Android edge-to-edge and iOS */}
       <View
         style={[
           styles.bottomFixedContainer,
-          keyboardOpen && styles.bottomFixedContainerKeyboardOpen,
+          keyboardOpen &&
+            (Platform.OS === 'android'
+              ? { paddingBottom: androidKbPad || 12 }
+              : styles.bottomFixedContainerKeyboardOpen),
         ]}
       >
         {/* Horizontal Scrollable Quick Question Chips (smooth swipe/scroll with 5 questions) */}
@@ -778,7 +808,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sendButtonInactive: {
-    backgroundColor: '#94A3B8',
+    backgroundColor: '#2F3B52',
+    opacity: 0.78,
   },
 
   // Modal Styles

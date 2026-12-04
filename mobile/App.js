@@ -151,6 +151,17 @@ export default function App() {
       : String(session.user || 'chef@kitchenops.internal')
     : 'chef@kitchenops.internal';
 
+  const handleLogout = () => {
+    setSession(null);
+    setActiveRoute('dashboard');
+    setStock(INITIAL_STOCK);
+    setLotVerified(false);
+    setLotDone(false);
+    setReceivedDone(false);
+    setAuditEvents(INITIAL_AUDIT_EVENTS);
+    setGlobalToast('');
+  };
+
   const showToast = (msg) => {
     setGlobalToast(msg);
     setTimeout(() => setGlobalToast(''), 3500);
@@ -313,7 +324,7 @@ export default function App() {
                   lotDone={lotDone}
                   receivedDone={receivedDone}
                   onNavigate={navigate}
-                  onLogout={() => setSession(null)}
+                  onLogout={handleLogout}
                 />
               )}
               {activeRoute === 'stock' && (
@@ -338,7 +349,7 @@ export default function App() {
                 <OrderScreen
                   user={safeUser}
                   onNavigate={navigate}
-                  onLogout={() => setSession(null)}
+                  onLogout={handleLogout}
                 />
               )}
               {activeRoute === 'prep' && (
@@ -347,7 +358,7 @@ export default function App() {
                   stock={stock}
                   onDepleteStock={handleDepleteStock}
                   onNavigate={navigate}
-                  onLogout={() => setSession(null)}
+                  onLogout={handleLogout}
                 />
               )}
               {activeRoute === 'audit' && (
@@ -355,9 +366,10 @@ export default function App() {
               )}
               {activeRoute === 'chat' && (
                 <ChatScreen
+                  key={safeUser}
                   user={safeUser}
                   onNavigate={navigate}
-                  onLogout={() => setSession(null)}
+                  onLogout={handleLogout}
                 />
               )}
             </View>
