@@ -50,6 +50,16 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
   const [androidKbPad, setAndroidKbPad] = useState(0);
 
   const scrollViewRef = useRef();
+  const rootHeightRef = useRef(windowH);
+  const activeKbTopRef = useRef(null);
+
+  const recalcAndroidKbPad = (rootH, kbTop) => {
+    if (Platform.OS !== 'android' || kbTop == null) return;
+    // Exact overlap between ChatScreen bottom (rootH) and top of keyboard (kbTop),
+    // with safe floor covering translucent StatusBar + 3-button Android nav bar (~58dp)
+    const overlap = Math.max(0, Math.round(rootH - kbTop));
+    setAndroidKbPad(Math.max(overlap, androidNavInset + 10) + 14);
+  };
 
   // Reset chat history & quota cleanly whenever the signed-in user changes
   useEffect(() => {
@@ -66,18 +76,22 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
       setKeyboardOpen(true);
       if (Platform.OS === 'android') {
         const kbH = e?.endCoordinates?.height || 0;
-        // Detect if Android edge-to-edge did NOT shrink the window automatically
-        const currentWinH = Dimensions.get('window').height;
-        const shrunkBy = screenH - currentWinH;
-        const alreadyResized = shrunkBy > kbH * 0.65 && kbH > 0;
-        setAndroidKbPad(alreadyResized ? 10 : Math.max(kbH + 8, 12));
+        const screenY = e?.endCoordinates?.screenY;
+        const kbTop =
+          typeof screenY === 'number' && screenY > 0
+            ? screenY
+            : screenH - Math.max(kbH, 260) - androidNavInset;
+        activeKbTopRef.current = kbTop;
+        const currentRootH = rootHeightRef.current || Dimensions.get('window').height;
+        recalcAndroidKbPad(currentRootH, kbTop);
       }
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });
-      }, 100);
+      }, 120);
     });
     const hideSub = Keyboard.addListener(hideEvent, () => {
       setKeyboardOpen(false);
+      activeKbTopRef.current = null;
       setAndroidKbPad(0);
     });
     return () => {
@@ -295,7 +309,16 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 20}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+      onLayout={(ev) => {
+        const h = ev?.nativeEvent?.layout?.height;
+        if (typeof h === 'number' && h > 0) {
+          rootHeightRef.current = h;
+          if (activeKbTopRef.current != null) {
+            recalcAndroidKbPad(h, activeKbTopRef.current);
+          }
+        }
+      }}
     >
       {/* Top Header matching 13_ai_chat_AI_Chat.png (no Switch Station) */}
       <View style={styles.headerBar}>
@@ -461,14 +484,12 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
             multiline={false}
           />
           <TouchableOpacity
-            style={[
-              styles.sendButton,
-              (!inputMessage.trim() || loading) && styles.sendButtonInactive,
-            ]}
+            style={styles.sendButton}
             onPress={() => handleSendMessage()}
-            disabled={!inputMessage.trim() || loading}
+            disabled={loading}
+            activeOpacity={0.82}
           >
-            <Icon name="chat_send" size={20} color="#FFFFFF" />
+            <Icon name="chat_send" size={22} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       </View>
@@ -802,14 +823,14 @@ const styles = StyleSheet.create({
   sendButton: {
     width: 48,
     height: 48,
-    borderRadius: 16,
+    borderRadius: 14,
     backgroundColor: '#2F3B52',
     justifyContent: 'center',
     alignItems: 'center',
   },
   sendButtonInactive: {
     backgroundColor: '#2F3B52',
-    opacity: 0.78,
+    opacity: 1,
   },
 
   // Modal Styles
