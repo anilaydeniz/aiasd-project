@@ -11,18 +11,18 @@
   "week": 11,
   "given": [
     {
-      "owner": "",
-      "device": "",
-      "version": "",
-      "issue": 0,
-      "findings": 0
+      "owner": "220504024",
+      "device": "apple 13",
+      "version": "1.0.0(19)",
+      "issue": 20,
+      "findings": 3
     },
     {
-      "owner": "",
-      "device": "",
-      "version": "",
-      "issue": 0,
-      "findings": 0
+      "owner": "220504031",
+      "device": "Tecno Spark 7",
+      "version": "1.0.0(5)",
+      "issue": 21,
+      "findings": 3
     }
   ]
 }
