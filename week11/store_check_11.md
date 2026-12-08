@@ -47,17 +47,12 @@ Wrong: Reason 3 — Google Play uses Android App Bundles (.aab) instead of requi
 
 ## C. The host
 
-<!--
-Read every end date on the host's own page, never from an assistant. Write the link and the day you checked it.
-Her bitiş tarihini host'un kendi sayfasında oku, asla bir asistandan alma. Linki ve kontrol ettiğin günü yaz.
--->
-
 | Part | Host | Plan | Ends on | Where I read it (link) | Checked on |
 |---|---|---|---|---|---|
-| Server |  |  |  |  |  |
-| Database |  |  |  |  |  |
+| Server | Render | Free | No fixed end date (free tier limits apply) | https://render.com/docs/free | 2026-12-08 |
+| Database | JSON file on Render disk | Free (included) | Ephemeral disk (resets on restart) | https://render.com/docs/free | 2026-12-08 |
 
-Data after a restart: <!-- kept / lost (what you did) -->
+Data after a restart: lost — restarted kitchenops-api on Render Free and saw ephemeral disk reset server/data/kitchenops_db.json back to initial values (checked week11/server_check.png on SIM-less Samsung Galaxy J7 Prime tethered to my phone hotspot outside campus Wi-Fi).
 
 ## D. Decisions (by Saturday)
 
