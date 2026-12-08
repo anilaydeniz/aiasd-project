@@ -23,31 +23,27 @@ Phone: Samsung Galaxy J7 Prime,8.1
 
 ### B.1 What I asked
 
-<!-- Your prompt, in short. / İstemin, kısaca. -->
+I asked for the top 3 store rejection reasons for KitchenOps acting as a Google Play reviewer.
 
 ### B.2 The assistant's three reasons, word for word
 
-<!-- Paste the answer here. / Cevabı buraya yapıştır. -->
+1. Missing Account Deletion Flow and Inconsistent Data Safety Form: KitchenOps creates user accounts via email OTP login and transmits user prompts to a third-party Gemini API, yet the app does not provide an in-app account deletion path or web deletion URL, and the Play Console Data safety form currently declares no data collection, sharing, or encryption in transit. Under Google Play's User Data and Account Deletion policy, this mismatch is a direct ground for rejection.
+
+2. Generative AI Content Controls and In-App Privacy Policy Access: KitchenOps embeds a live generative AI chatbot (`ChatScreen`) that can produce inaccurate or unsafe kitchen advice. Under Google Play's AI-Generated Content policy and User Data policy, the app must include an in-app feature to report offensive or harmful AI outputs without leaving the app, and the privacy policy must be linked both on the store listing and directly inside the app.
+
+3. Mandatory Per-Prompt Third-Party AI Consent (Guideline 5.1.2(i)) and APK Packaging Requirement: Because KitchenOps sends user messages to an external LLM API, Google Play requires a mandatory third-party AI data-sharing consent dialog before sending data under Guideline 5.1.2(i), and requires commercial apps uploaded to Google Play's production track to be submitted as a standalone APK rather than an Android App Bundle (.aab).
 
 ### B.3 My checks
 
-<!--
-For each reason: the link of the store's guideline page that you read, and what you found there.
-Then: which reason you ANSWERED (how you fixed it, or why it is not a problem) and which reason is WRONG (your evidence).
-
-Her neden için: okuduğun kural sayfasının linki ve orada ne bulduğun.
-Sonra: hangi nedeni YANITLADIN (nasıl düzelttin ya da neden sorun değil) ve hangi neden YANLIŞ (kanıtın).
--->
-
 | Reason | The guideline page I read (link) | What I found |
 |---|---|---|
-| 1 |  |  |
-| 2 |  |  |
-| 3 |  |  |
+| 1 | https://support.google.com/googleplay/android-developer/answer/13327111 | Looked at the page and saw that apps with account creation need an in-app account deletion option plus a deletion link, and Data safety disclosures have to match actual data collection and sharing. |
+| 2 | https://support.google.com/googleplay/android-developer/answer/13985936 | Checked the page and saw that generative AI features need in-app reporting for AI responses, and the privacy policy has to cover user data and be reachable. |
+| 3 | https://developer.android.com/guide/app-bundle | Checked the page and saw that Google Play uses Android App Bundles (.aab) rather than requiring a standalone APK, and Guideline 5.1.2(i) is an Apple App Store rule rather than a Google Play rule. |
 
-Answered: <!-- reason number and your answer -->
+Answered: Reason 1 and Reason 2 — reporting AI answers already works in AI Chat, and I noted the missing in-app account deletion flow, in-app privacy policy link, and Data safety updates to handle in section D.
 
-Wrong: <!-- reason number and your evidence -->
+Wrong: Reason 3 — Google Play uses Android App Bundles (.aab) instead of requiring a standalone APK, and Guideline 5.1.2(i) belongs to Apple's App Store guidelines rather than Google Play.
 
 ## C. The host
 
