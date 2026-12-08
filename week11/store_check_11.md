@@ -1,39 +1,23 @@
 # Week 11 — Store pre-review
 
-<!--
-Fill in §A, §B and §C in the lecture (ASSIGNMENT_11 §4.2, §4.3, §4.5) and §D by Saturday (§5.1).
-§A: try every item on your own phone, with your app installed from your store's test track. No assistant does this
-for you. §B: the assistant's answer is pasted word for word; your checks are yours.
-Short, plain sentences are enough; your English or Turkish will not be graded. Never write an e-mail address.
-
-§A, §B ve §C'yi derste (ASSIGNMENT_11 §4.2, §4.3, §4.5), §D'yi Cumartesi'ye kadar (§5.1) doldur.
-§A: her maddeyi kendi telefonunda, mağazanın test kanalından kurulmuş uygulamanla dene. Bunu senin yerine bir asistan
-yapmaz. §B: asistanın cevabı kelimesi kelimesine yapıştırılır; kontrollerin senindir.
-Kısa ve sade cümleler yeterli; İngilizcen ya da Türkçen notlandırılmayacak. Asla bir e-posta adresi yazma.
-
-Delete the comments when you are done. / Bitirince yorumları sil.
--->
-
-Store: <!-- Google Play / App Store / AppGallery / Galaxy Store -->
-Version tested: <!-- e.g. 1.0.3 (5) -->
-Phone: <!-- brand and model -->
+Store: Google Play Store
+Version tested: 1.0.8(10)
+Phone: Samsung Galaxy J7 Prime,8.1
 
 ## A. The checklist
 
-<!-- Result: ok / problem / n/a. Note: one sentence on what you tried and what you saw. -->
-
 | # | Item | Result | Note |
 |---|---|---|---|
-| 1 | Launch and completeness |  |  |
-| 2 | Review account (Demo, console) |  |  |
-| 3 | Account deletion |  |  |
-| 4 | Privacy policy (store page and app) |  |  |
-| 5 | Data sent to AI (disclosure and permission) |  |  |
-| 6 | Reporting AI content |  |  |
-| 7 | Privacy forms |  |  |
-| 8 | Store page (and Turkey) |  |  |
-| 9 | Permissions |  |  |
-| 10 | Technical condition |  |  |
+| 1 | Launch and completeness | ok | Opened the app on the phone and checked Dashboard, Stock, FIFO, Receiving, Prep, Orders, Audit, and AI Chat with no crashes, blank screens, or placeholder text. |
+| 2 | Review account (Demo, console) | ok | Tested the Demo login button in the app and verified the review account entry in Play Console with no issues. |
+| 3 | Account deletion | problem | Checked the app and Play Console Data Safety setup and saw there is no in-app account deletion option or deletion web link yet. |
+| 4 | Privacy policy (store page and app) | problem | Verified the privacy policy link on the store page, but there is no link to the privacy policy inside the app yet. |
+| 5 | Data sent to AI (disclosure and permission) | n/a | Checked AI Chat and saw a note that AI answers can be inaccurate, but there is no consent prompt stating which data goes to a third party before sending; since this is an App Store rule rather than a Google Play rule, I marked it n/a. |
+| 6 | Reporting AI content | ok | Opened AI Chat, tapped Report on a response, submitted the report, and saw the confirmation feedback without any problem. |
+| 7 | Privacy forms | problem | Checked Data safety in Play Console and saw it currently says data is not collected or shared and not encrypted, even though the app uses email sign-in and sends chat messages to the Gemini API. |
+| 8 | Store page (and Turkey) | ok | Checked the store listing and screenshots with no outside brand logos and confirmed Turkey is selected. |
+| 9 | Permissions | ok | Checked app permissions on the phone and confirmed only Camera is used with no extra permissions. |
+| 10 | Technical condition | ok | Checked the 1.0.8(10) package details in Play Console and confirmed the target API level is 36. |
 
 ## B. The critical reviewer
 
