@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KitchenOps — Delete Account &amp; Data</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #F1F5F9;
+      color: #1A202C;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #475569;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #0F172A;
+      margin-bottom: 10px;
+    }
+    p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #475569;
+      margin-bottom: 14px;
+    }
+    ul {
+      margin: 0 0 18px 18px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #334155;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    input {
+      width: 100%;
+      height: 46px;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 0 14px;
+      font-size: 15px;
+      margin-bottom: 14px;
+      color: #0F172A;
+    }
+    button {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: #2F3B52; color: #FFFFFF; }
+    .btn-danger { background: #B91C1C; color: #FFFFFF; }
+    .btn-primary:disabled, .btn-danger:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      display: none;
+    }
+    .status.ok { display: block; background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+    .status.err { display: block; background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .hidden { display: none; }
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #E2E8F0;
+      font-size: 12.5px;
+      color: #64748B;
+    }
+    .footer-note a { color: #2F3B52; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="eyebrow">KitchenOps · Account &amp; Data Deletion</div>
+    <h1>Delete Your KitchenOps Account</h1>
+    <p>
+      Use this page to permanently delete your KitchenOps account and associated personal data
+      without installing the mobile app. You can also delete your account directly inside the
+      mobile app under <strong>Dashboard &rarr; Account &amp; Privacy &rarr; Delete Account</strong>.
+    </p>
+    <ul>
+      <li><strong>Deleted immediately:</strong> e-mail authentication session tokens, AI chat daily quota counters, and user-linked AI content reports.</li>
+      <li><strong>Retention:</strong> no personal e-mail address or login credentials are kept after deletion.</li>
+    </ul>
+
+    <div id="step1">
+      <label for="email">Account e-mail address</label>
+      <input id="email" type="email" placeholder="chef@example.com" autocomplete="email" />
+      <button id="sendBtn" class="btn-primary" onclick="sendCode()">Send 4-digit verification code</button>
+    </div>
+
+    <div id="step2" class="hidden">
+      <label for="code">4-digit verification code</label>
+      <input id="code" type="text" maxlength="4" inputmode="numeric" placeholder="1234" />
+      <button id="deleteBtn" class="btn-danger" onclick="confirmDelete()">Permanently Delete Account</button>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <div class="footer-note">
+      Developer: Anıl Aydeniz · KitchenOps (<code>com.anilaydeniz.kitchenops</code>)<br />
+      Privacy Policy: <a href="https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de" target="_blank" rel="noopener">View Privacy Policy</a>
+    </div>
+  </main>
+
+  <script>
+    let currentEmail = "";
+    function showStatus(msg, isError) {
+      const box = document.getElementById("status");
+      box.textContent = msg;
+      box.className = "status " + (isError ? "err" : "ok");
+    }
+
+    async function sendCode() {
+      const email = document.getElementById("email").value.trim();
+      if (!email || !email.includes("@")) {
+        showStatus("Please enter a valid e-mail address.", true);
+        return;
+      }
+      const btn = document.getElementById("sendBtn");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/auth/code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showStatus(data.detail || "Could not send verification code.", true);
+          btn.disabled = false;
+          return;
+        }
+        currentEmail = email;
+        document.getElementById("step1").classList.add("hidden");
+        document.getElementById("step2").classList.remove("hidden");
+        showStatus("A 4-digit verification code was sent to your e-mail. Enter it below to confirm deletion.", false);
+      } catch (e) {
+        showStatus("Network error while contacting KitchenOps server.", true);
+        btn.disabled = false;
+      }
+    }
+
+    async function confirmDelete() {
+      const code = document.getElementById("code").value.trim();
+      if (code.length !== 4) {
+        showStatus("Please enter the 4-digit verification code.", true);
+        return;
+      }
+      const btn = document.getElementById("deleteBtn");
+      btn.disabled = true;
+      try {
+        const tokRes = await fetch("/auth/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: currentEmail, code }),
+        });
+        const tokData = await tokRes.json().catch(() => ({}));
+        if (!tokRes.ok || !tokData.token) {
+          showStatus(tokData.detail || "Wrong or expired verification code.", true);
+          btn.disabled = false;
+          return;
+        }
+        const delRes = await fetch("/auth/delete-account", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + tokData.token,
+          },
+        });
+        const delData = await delRes.json().catch(() => ({}));
+        if (!delRes.ok) {
+          showStatus(delData.detail || "Account deletion failed.", true);
+          btn.disabled = false;
+          return;
+        }
+        document.getElementById("step2").classList.add("hidden");
+        showStatus(delData.message || "Your account and associated data have been permanently deleted.", false);
+      } catch (e) {
+        showStatus("Network error while deleting account.", true);
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

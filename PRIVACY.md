@@ -31,7 +31,7 @@ KitchenOps integrates an intelligent conversational assistant (REQ-009) to answe
 
 ### 3.1 Third-Party LLM Provider
 * **Provider:** **Google Gemini API** (provided by Google LLC).
-* **Service:** Google Generative AI REST API (`gemini-1.5-flash`).
+* **Service:** Google Generative AI REST API (Gemini Flash family).
 
 ### 3.2 Data Transmitted to the LLM API
 * When you submit a question in the mobile Chat screen, the text of your query along with relevant non-sensitive kitchen context (current ingredient stock amounts, recipes, and items below safety threshold) is transmitted to the **Google Gemini API** over encrypted TLS (HTTPS).
@@ -51,6 +51,12 @@ KitchenOps does not sell, lease, or monetize your operational or personal data. 
 * All client-server communications require authenticated HTTPS/TLS requests with Bearer tokens.
 * Internal API keys (including `LLM_API_KEY`) reside exclusively in server-side environment variables and are never committed or exposed to client devices.
 * Kitchen logs and purchase orders are retained for operational auditing and stock reconciliation purposes.
+
+### 5.1 Account & Data Deletion
+Users may permanently delete their KitchenOps account and associated personal data (e-mail session tokens, local chef first name, AI chat usage counts, and AI content reports) at any time via two paths:
+1. **In-App Deletion:** Open **KitchenOps → Dashboard → Account & Privacy → Delete Account** and confirm deletion.
+2. **Web Deletion Page:** Visit [https://kitchenops-api-ekg4.onrender.com/web/delete-account.html](https://kitchenops-api-ekg4.onrender.com/web/delete-account.html), verify your e-mail with a 4-digit code, and submit the deletion request.
+* All associated user tokens and account records are deleted immediately upon confirmation. Shared operational kitchen stock baselines remain anonymized with no personal e-mail attached.
 
 ---
 

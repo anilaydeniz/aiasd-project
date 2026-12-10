@@ -22,7 +22,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from server import chat, course_login, orders, prep
+from server import account, chat, course_login, orders, prep
 
 # --- Brevo HTTPS Email Delivery Bridge (REQ-001) ---
 _orig_deliver = course_login._deliver
@@ -83,6 +83,7 @@ course_login._deliver = _custom_deliver
 
 app = FastAPI(title="KitchenOps")
 app.include_router(course_login.router)
+app.include_router(account.router)
 app.include_router(prep.router)
 app.include_router(orders.router)
 app.include_router(chat.router)
