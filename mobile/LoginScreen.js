@@ -254,35 +254,33 @@ export default function LoginScreen({ onLoginSuccess, statusNotice, onClearNotic
                     <Text style={styles.demoButtonText}>Demo</Text>
                   </TouchableOpacity>
 
-                  <View style={styles.legalFooterRow}>
-                    <TouchableOpacity
-                      onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={styles.privacyLinkText}>Privacy Policy</Text>
-                    </TouchableOpacity>
-                    <Text style={styles.legalDot}>·</Text>
-                    <Text style={styles.versionTagText}>v{APP_VERSION_LABEL}</Text>
-                  </View>
-
-                  {message || statusNotice ? (
+                  {message ? (
                     <View
                       style={[
                         styles.messageBanner,
-                        isError && message ? styles.messageBannerError : styles.messageBannerSuccess,
+                        isError ? styles.messageBannerError : styles.messageBannerSuccess,
                       ]}
                     >
                       <Text
                         style={[
                           styles.messageBannerText,
-                          isError && message ? styles.messageTextError : styles.messageTextSuccess,
+                          isError ? styles.messageTextError : styles.messageTextSuccess,
                         ]}
                       >
-                        {message || statusNotice}
+                        {message}
                       </Text>
                     </View>
                   ) : null}
                 </View>
+
+                {statusNotice && !message ? (
+                  <View style={styles.deletionNoticeCard}>
+                    <View style={styles.deletionNoticeIconCircle}>
+                      <Icon name="check" size={16} color="#166534" />
+                    </View>
+                    <Text style={styles.deletionNoticeText}>{statusNotice}</Text>
+                  </View>
+                ) : null}
               </View>
             )}
 
@@ -375,24 +373,6 @@ export default function LoginScreen({ onLoginSuccess, statusNotice, onClearNotic
                   </View>
                 ) : null}
               </View>
-
-              {statusNotice && !message ? (
-              <View style={styles.deletionNoticeCard}>
-                <View style={styles.deletionNoticeIconCircle}>
-                  <Icon name="check" size={16} color="#166534" />
-                </View>
-                <Text style={styles.deletionNoticeText}>{statusNotice}</Text>
-              </View>
-            ) : null}
-
-            {statusNotice && !message ? (
-              <View style={styles.deletionNoticeCard}>
-                <View style={styles.deletionNoticeIconCircle}>
-                  <Icon name="check" size={16} color="#166534" />
-                </View>
-                <Text style={styles.deletionNoticeText}>{statusNotice}</Text>
-              </View>
-            ) : null}
             )}
           </ScrollView>
         </KeyboardAvoidingView>
