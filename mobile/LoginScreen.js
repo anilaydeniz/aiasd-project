@@ -434,16 +434,12 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   card: {
-    backgroundColor: 'rgba(255, 255, 255, 0.38)', // Designer body.lgn .lcard clean frosted glass
+    backgroundColor: 'rgba(255, 255, 255, 0.46)', // Clean single-layer frosted glass (elevation 0 avoids Android nested-box artifact)
     borderRadius: 20,
     padding: 22,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.65)',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 16,
-    elevation: 1,
+    borderColor: 'rgba(255, 255, 255, 0.72)',
+    elevation: 0,
   },
   cardHeaderNotice: {
     fontSize: 13,

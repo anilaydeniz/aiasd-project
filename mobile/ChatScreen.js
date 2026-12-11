@@ -17,9 +17,15 @@ import {
   StatusBar,
   Dimensions,
   Keyboard,
+  Linking,
+  Pressable,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from './api';
 import Icon from './Icon';
+
+const AI_CONSENT_STORAGE_KEY = '@kitchenops_ai_consent';
+const PRIVACY_POLICY_URL = 'https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de';
 
 const screenH = Dimensions.get('screen').height;
 const windowH = Dimensions.get('window').height;
@@ -48,6 +54,8 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
   const [reportToast, setReportToast] = useState('');
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [androidKbPad, setAndroidKbPad] = useState(0);
+  const [aiConsentGranted, setAiConsentGranted] = useState(false);
+  const [consentModalVisible, setConsentModalVisible] = useState(false);
 
   const scrollViewRef = useRef();
   const rootHeightRef = useRef(windowH);
@@ -68,6 +76,40 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
     setInputMessage('');
     setErrorBanner('');
   }, [user]);
+
+  // Check persisted AI data-sharing consent on first entry; auto-open sheet if not granted yet
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(AI_CONSENT_STORAGE_KEY)
+      .then((val) => {
+        if (!active) return;
+        if (val === 'true') {
+          setAiConsentGranted(true);
+          setConsentModalVisible(false);
+        } else {
+          setAiConsentGranted(false);
+          setConsentModalVisible(true);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setAiConsentGranted(false);
+        setConsentModalVisible(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAllowAiConsent = async () => {
+    setAiConsentGranted(true);
+    setConsentModalVisible(false);
+    try {
+      await AsyncStorage.setItem(AI_CONSENT_STORAGE_KEY, 'true');
+    } catch {
+      // Non-fatal storage fallback; consent still active in memory
+    }
+  };
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -203,6 +245,11 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
   };
 
   const handleSendMessage = async (textToSend) => {
+    if (!aiConsentGranted) {
+      Keyboard.dismiss();
+      setConsentModalVisible(true);
+      return;
+    }
     const text = (textToSend || inputMessage).trim();
     if (!text || loading) return;
 
@@ -548,6 +595,61 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
             >
               <Text style={styles.modalCancelText}>Cancel</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* AI Data Sharing Permission Bottom Glass Sheet (1_AI_Chat_Izin_Penceresi.png) */}
+      <Modal
+        visible={consentModalVisible}
+        transparent={true}
+        animationType="slide"
+        statusBarTranslucent={true}
+        onRequestClose={() => setConsentModalVisible(false)}
+      >
+        <View style={styles.consentOverlay}>
+          <Pressable
+            style={styles.consentBackdrop}
+            onPress={() => setConsentModalVisible(false)}
+          />
+          <View style={styles.consentSheet}>
+            <View style={styles.consentGrabber} />
+
+            <View style={styles.consentHeaderRow}>
+              <View style={styles.consentIconBox}>
+                <Icon name="tab_ai_chat" size={24} color="#FFFFFF" />
+              </View>
+              <Text style={styles.consentTitle}>AI data sharing permission</Text>
+            </View>
+
+            <Text style={styles.consentBody}>
+              When you message the assistant, your question and the stock data it refers to are shared with{' '}
+              <Text style={styles.consentBodyBold}>Google Gemini API (Google LLC)</Text>
+              {' '}to generate answers.
+            </Text>
+
+            <View style={styles.consentAssurancePill}>
+              <Icon name="shield" size={20} color="#166534" />
+              <Text style={styles.consentAssuranceText}>Your email address is not shared.</Text>
+            </View>
+
+            <View style={styles.consentActionsRow}>
+              <TouchableOpacity
+                style={styles.consentPrivacyBtn}
+                onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.consentPrivacyBtnText}>Privacy Policy</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.consentAllowBtn}
+                onPress={handleAllowAiConsent}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.consentAllowBtnText}>Allow</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -899,5 +1001,114 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#64748B',
+  },
+
+  // AI Data Sharing Permission Bottom Glass Sheet
+  consentOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+  },
+  consentBackdrop: {
+    flex: 1,
+  },
+  consentSheet: {
+    backgroundColor: 'rgba(241, 245, 249, 0.94)',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: '#CBD5E1',
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    paddingBottom: 24 + androidNavInset,
+  },
+  consentGrabber: {
+    width: 36,
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: '#94A3B8',
+    alignSelf: 'center',
+    marginBottom: 18,
+  },
+  consentHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 14,
+  },
+  consentIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: '#2F3B52',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  consentTitle: {
+    flex: 1,
+    fontSize: 19,
+    fontWeight: '700',
+    color: '#0F172A',
+    letterSpacing: -0.3,
+  },
+  consentBody: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '400',
+    color: '#334155',
+  },
+  consentBodyBold: {
+    fontWeight: '600',
+    color: '#1E293B',
+  },
+  consentAssurancePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: 'rgba(220, 252, 231, 0.75)',
+  },
+  consentAssuranceText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#166534',
+  },
+  consentActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 18,
+  },
+  consentPrivacyBtn: {
+    flex: 1,
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  consentPrivacyBtnText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  consentAllowBtn: {
+    flex: 1.2,
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: '#2F3B52',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  consentAllowBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });

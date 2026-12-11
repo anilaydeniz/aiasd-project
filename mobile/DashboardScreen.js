@@ -26,13 +26,14 @@ import { api } from './api';
 import Icon from './Icon';
 
 const PRIVACY_POLICY_URL = 'https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de';
-const APP_VERSION_LABEL = '1.0.9 (11)';
+const APP_VERSION_LABEL = '1.0.11 (13)';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
 const CHEF_NAME_STORAGE_KEY = '@kitchenops_chef_first_name';
+const AI_CONSENT_STORAGE_KEY = '@kitchenops_ai_consent';
 
 const screenW = Dimensions.get('window').width;
 const screenH = Dimensions.get('screen').height;
@@ -191,6 +192,7 @@ export default function DashboardScreen({
       }
       try {
         await AsyncStorage.removeItem(CHEF_NAME_STORAGE_KEY);
+        await AsyncStorage.removeItem(AI_CONSENT_STORAGE_KEY);
       } catch {
         // Non-fatal local cleanup
       }
@@ -735,32 +737,43 @@ export default function DashboardScreen({
         >
           <Pressable style={styles.deleteSheet} onPress={() => {}}>
             <View style={styles.deleteGrabber} />
-            <Text style={styles.deleteTitle}>Delete account?</Text>
+            <View style={styles.deleteHeaderRow}>
+              <View style={styles.deleteIconBox}>
+                <Icon name="trash" size={24} color="#991B1B" />
+              </View>
+              <Text style={styles.deleteTitle}>Delete account?</Text>
+            </View>
             <Text style={styles.deleteBody}>
-              Your sign-in and name will be removed from this device and a deletion request will be
-              sent for your account data, including usage and report records. This cannot be undone.
+              Your sign-in will be removed from this device and a deletion request will be sent for
+              your account data, including usage and report records.
             </Text>
+            <View style={styles.deleteWarnPill}>
+              <Icon name="warn" size={20} color="#991B1B" />
+              <Text style={styles.deleteWarnText}>This cannot be undone.</Text>
+            </View>
             {deleteError ? <Text style={styles.deleteErrorText}>{deleteError}</Text> : null}
-            <TouchableOpacity
-              style={styles.deleteConfirmBtn}
-              onPress={handleConfirmDeleteAccount}
-              disabled={deletingAccount}
-              activeOpacity={0.85}
-            >
-              {deletingAccount ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
-              ) : (
-                <Text style={styles.deleteConfirmText}>Delete Account</Text>
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.deleteCancelBtn}
-              onPress={() => setDeleteModalVisible(false)}
-              disabled={deletingAccount}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.deleteCancelText}>Cancel</Text>
-            </TouchableOpacity>
+            <View style={styles.deleteActionsRow}>
+              <TouchableOpacity
+                style={styles.deleteCancelBtn}
+                onPress={() => setDeleteModalVisible(false)}
+                disabled={deletingAccount}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.deleteCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.deleteConfirmBtn}
+                onPress={handleConfirmDeleteAccount}
+                disabled={deletingAccount}
+                activeOpacity={0.85}
+              >
+                {deletingAccount ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.deleteConfirmText}>Delete Account</Text>
+                )}
+              </TouchableOpacity>
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1514,52 +1527,104 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Delete Account Bottom Glass Sheet (3_Hesap_Silme_Onayi.png)
+  // Delete Account Bottom Glass Sheet (2_Hesap_Silme_Onayi.png)
   deleteBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.25)',
+    backgroundColor: 'rgba(15, 23, 42, 0.35)',
     justifyContent: 'flex-end',
   },
   deleteSheet: {
-    backgroundColor: 'rgba(241, 245, 249, 0.96)',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: 'rgba(241, 245, 249, 0.94)',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     borderTopWidth: 1,
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: 'rgba(203, 213, 225, 0.90)',
+    borderColor: '#CBD5E1',
     paddingTop: 12,
-    paddingHorizontal: 20,
-    paddingBottom: Math.max(28, androidNavInset + 16),
+    paddingHorizontal: 22,
+    paddingBottom: 24 + androidNavInset,
     elevation: 0,
   },
   deleteGrabber: {
-    width: 38,
+    width: 36,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 999,
     backgroundColor: '#94A3B8',
     alignSelf: 'center',
     marginBottom: 18,
   },
+  deleteHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 14,
+  },
+  deleteIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: '#FEE2E2',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   deleteTitle: {
-    fontSize: 20,
+    flex: 1,
+    fontSize: 19,
     fontWeight: '700',
-    color: '#1A202C',
-    marginBottom: 10,
+    color: '#0F172A',
+    letterSpacing: -0.3,
   },
   deleteBody: {
-    fontSize: 14.5,
+    fontSize: 15,
     lineHeight: 22,
-    color: '#475569',
-    marginBottom: 22,
+    fontWeight: '400',
+    color: '#334155',
+  },
+  deleteWarnPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: 'rgba(254, 226, 226, 0.80)',
+  },
+  deleteWarnText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#991B1B',
   },
   deleteErrorText: {
     fontSize: 12.5,
     color: '#991B1B',
-    marginBottom: 12,
+    marginTop: 10,
     fontWeight: '500',
   },
+  deleteActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 18,
+  },
+  deleteCancelBtn: {
+    flex: 1,
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  deleteCancelText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
   deleteConfirmBtn: {
+    flex: 1.3,
     height: 52,
     borderRadius: 999,
     backgroundColor: '#B83232',
@@ -1567,23 +1632,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   deleteConfirmText: {
-    fontSize: 15.5,
+    fontSize: 15,
     fontWeight: '700',
     color: '#FFFFFF',
-  },
-  deleteCancelBtn: {
-    marginTop: 12,
-    height: 52,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  deleteCancelText: {
-    fontSize: 15.5,
-    fontWeight: '600',
-    color: '#1A202C',
   },
 });
