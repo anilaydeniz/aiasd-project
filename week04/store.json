@@ -58,9 +58,9 @@
     "fixed": 4
   },
   "S5": {
-    "date": "2026-12-05",
-    "version": "1.0.8 (10)",
-    "status": "closed test, day 6/14",
+    "date": "2026-12-11",
+    "version": "1.0.9 (11)",
+    "status": "closed test, day 12/14",
     "screenshots": 8,
     "privacy_url": "https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de",
     "evidence": "store_s5.png"

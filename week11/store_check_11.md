@@ -56,14 +56,15 @@ Data after a restart: lost — restarted kitchenops-api on Render Free and saw e
 
 ## D. Decisions (by Saturday)
 
-<!--
-One row for every finding: from the checklist (A3), the critical reviewer (B2), or a classmate (issue #).
-Decision: fixed / not fixed. If fixed: the version of the new build and the number of your issue. If not fixed: why.
-
-Her bulgu için bir satır: kontrol listesinden (A3), eleştirel gözden geçirenden (B2) ya da bir sınıf arkadaşından (issue #).
-Decision: fixed / not fixed. Düzelttiysen: yeni build'in sürümü ve issue'nun numarası. Düzeltmediysen: neden.
--->
-
 | Finding | Source | Decision | New version / issue, or why not |
 |---|---|---|---|
-|  |  |  |  |
+| Missing in-app and web account deletion option | A3 | fixed | Fixed in 1.0.9 (11), issue #22 — added an in-app delete button and a web deletion page. |
+| Missing privacy policy link inside the app | A4 | fixed | Fixed in 1.0.9 (11), issue #22 — placed a privacy policy link directly on the Dashboard. |
+| Play Console Data safety form did not match app behavior | A7 | fixed | Fixed in 1.0.9 (11), issue #22 — updated email, AI chat, encryption, and deletion link details. |
+| Reviewer rejection reason 1: missing account deletion and Data safety mismatch | B1 | fixed | Fixed in 1.0.9 (11), issue #22 — shipped account deletion and updated the Data safety form. |
+| Reviewer rejection reason 2: privacy link and AI content reporting concerns | B2 | fixed | Fixed in 1.0.9 (11), issue #22 — added the in-app privacy link and an AI disclaimer note next to the working AI Report button. |
+| Reviewer rejection reason 3: Apple Guideline 5.1.2(i) and APK signing claims | B3 | not fixed | Guideline 5.1.2(i) is an Apple App Store rule, and Google Play uses Play App Signing with .aab bundles rather than manual APK uploads. |
+| Classmate finding 1: no way to delete user account | issue #19 | fixed | Fixed in 1.0.9 (11), issue #22 — added both in-app and web account deletion flows. |
+| Classmate finding 2: privacy policy not accessible inside the app | issue #19 | fixed | Fixed in 1.0.9 (11), issue #22 — added the privacy policy link to the Dashboard screen. |
+| Classmate finding 3: incomplete Data safety declarations on Play Console | issue #19 | fixed | Fixed in 1.0.9 (11), issue #22 — synced the Play Console Data safety section with current data handling. |
+| Render Free ephemeral disk resets `server/data/kitchenops_db.json` on restart | C | not fixed | Kept the current hosting setup during closed testing because the seed script restores initial demo data automatically after each restart. |
