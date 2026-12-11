@@ -18,9 +18,15 @@ import {
   Keyboard,
   LayoutAnimation,
   UIManager,
+  Linking,
+  ActivityIndicator,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { api } from './api';
 import Icon from './Icon';
+
+const PRIVACY_POLICY_URL = 'https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de';
+const APP_VERSION_LABEL = '1.0.9 (11)';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -81,11 +87,15 @@ export default function DashboardScreen({
   receivedDone,
   onNavigate,
   onLogout,
+  onAccountDeleted,
 }) {
   const [selectedZone, setSelectedZone] = useState(0);
   const [zoneOpen, setZoneOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [shiftLabel, setShiftLabel] = useState(getCurrentShiftLabel);
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   // First-login chef name state (persisted in AsyncStorage, never cleared on logout)
   const [chefName, setChefName] = useState('');
@@ -166,6 +176,34 @@ export default function DashboardScreen({
       await AsyncStorage.setItem(CHEF_NAME_STORAGE_KEY, formatted);
     } catch {
       // Non-fatal storage fallback
+    }
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    setDeletingAccount(true);
+    setDeleteError('');
+    try {
+      const res = await api('POST', '/auth/delete-account');
+      if (res.status >= 400 && res.status !== 401) {
+        setDeleteError(res.data?.detail || 'Could not delete account right now. Please try again.');
+        setDeletingAccount(false);
+        return;
+      }
+      try {
+        await AsyncStorage.removeItem(CHEF_NAME_STORAGE_KEY);
+      } catch {
+        // Non-fatal local cleanup
+      }
+      setDeleteModalVisible(false);
+      setDeletingAccount(false);
+      if (onAccountDeleted) {
+        onAccountDeleted();
+      } else if (onLogout) {
+        onLogout();
+      }
+    } catch {
+      setDeleteError('Network error while deleting account. Please try again.');
+      setDeletingAccount(false);
     }
   };
 
@@ -392,20 +430,20 @@ export default function DashboardScreen({
                         al.tone === 'red'
                           ? styles.alertItemRed
                           : al.tone === 'amber'
-                          ? styles.alertItemAmber
-                          : styles.alertItemYellow;
+                            ? styles.alertItemAmber
+                            : styles.alertItemYellow;
                       const iconColor =
                         al.tone === 'red'
                           ? '#DC2626'
                           : al.tone === 'amber'
-                          ? '#EA580C'
-                          : '#CA8A04';
+                            ? '#EA580C'
+                            : '#CA8A04';
                       const textColor =
                         al.tone === 'red'
                           ? '#7F1D1D'
                           : al.tone === 'amber'
-                          ? '#7C2D12'
-                          : '#713F12';
+                            ? '#7C2D12'
+                            : '#713F12';
                       return (
                         <View key={al.id} style={[styles.alertItem, toneStyle]}>
                           <Icon name={al.icon} size={18} color={iconColor} style={{ marginTop: 2 }} />
@@ -641,8 +679,91 @@ export default function DashboardScreen({
               </TouchableOpacity>
             </View>
           </View>
+
+          {/* 9. Privacy Policy & Delete Account Single Glass Card (2_Dashboard_Privacy_Delete.png) */}
+          <View style={styles.accountLegalCard}>
+            <TouchableOpacity
+              style={styles.accountLegalRow}
+              onPress={() => {
+                closeZoneIfOpen();
+                Linking.openURL(PRIVACY_POLICY_URL);
+              }}
+              activeOpacity={0.75}
+            >
+              <Icon name="shield" size={20} color="#1A202C" />
+              <Text style={styles.privacyRowText}>Privacy Policy</Text>
+              <View style={styles.rowChevRight}>
+                <Icon name="chev" size={16} color="#334155" />
+              </View>
+            </TouchableOpacity>
+
+            <View style={styles.accountLegalDivider} />
+
+            <TouchableOpacity
+              style={styles.accountLegalRow}
+              onPress={() => {
+                closeZoneIfOpen();
+                setDeleteError('');
+                setDeleteModalVisible(true);
+              }}
+              activeOpacity={0.75}
+            >
+              <Icon name="trash" size={20} color="#991B1B" />
+              <Text style={styles.deleteRowText}>Delete Account</Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.appVersionFooter}>v{APP_VERSION_LABEL}</Text>
         </Pressable>
       </ScrollView>
+
+      {/* Account Deletion Bottom Glass Sheet (3_Hesap_Silme_Onayi.png) */}
+      <Modal
+        visible={deleteModalVisible}
+        transparent
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={() => {
+          if (!deletingAccount) setDeleteModalVisible(false);
+        }}
+      >
+        <Pressable
+          style={styles.deleteBackdrop}
+          onPress={() => {
+            if (!deletingAccount) setDeleteModalVisible(false);
+          }}
+        >
+          <Pressable style={styles.deleteSheet} onPress={() => {}}>
+            <View style={styles.deleteGrabber} />
+            <Text style={styles.deleteTitle}>Delete account?</Text>
+            <Text style={styles.deleteBody}>
+              Your sign-in and name will be removed from this device and a deletion request will be
+              sent for your account data, including usage and report records. This cannot be undone.
+            </Text>
+            {deleteError ? <Text style={styles.deleteErrorText}>{deleteError}</Text> : null}
+            <TouchableOpacity
+              style={styles.deleteConfirmBtn}
+              onPress={handleConfirmDeleteAccount}
+              disabled={deletingAccount}
+              activeOpacity={0.85}
+            >
+              {deletingAccount ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <Text style={styles.deleteConfirmText}>Delete Account</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.deleteCancelBtn}
+              onPress={() => setDeleteModalVisible(false)}
+              disabled={deletingAccount}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.deleteCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* First-Login Mandatory First Name Bottom Sheet (ad_penceresi.png) */}
       <Modal
@@ -650,7 +771,7 @@ export default function DashboardScreen({
         transparent
         animationType="slide"
         statusBarTranslucent
-        onRequestClose={() => {}}
+        onRequestClose={() => { }}
       >
         <View style={styles.modalBackdrop}>
           <View
@@ -1348,5 +1469,121 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+
+  // 9. Privacy Policy & Delete Account Glass Card (2_Dashboard_Privacy_Delete.png)
+  accountLegalCard: {
+    marginTop: 18,
+    backgroundColor: 'rgba(243, 246, 250, 0.84)',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    overflow: 'hidden',
+    elevation: 0,
+  },
+  accountLegalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 52,
+    paddingHorizontal: 18,
+    gap: 12,
+  },
+  privacyRowText: {
+    fontSize: 15.5,
+    fontWeight: '500',
+    color: '#1A202C',
+  },
+  deleteRowText: {
+    fontSize: 15.5,
+    fontWeight: '500',
+    color: '#991B1B',
+  },
+  rowChevRight: {
+    marginLeft: 'auto',
+  },
+  accountLegalDivider: {
+    height: 1,
+    backgroundColor: 'rgba(203, 213, 225, 0.75)',
+    marginHorizontal: 16,
+  },
+  appVersionFooter: {
+    marginTop: 14,
+    fontSize: 13,
+    fontWeight: '400',
+    color: '#334155',
+    textAlign: 'center',
+  },
+
+  // Delete Account Bottom Glass Sheet (3_Hesap_Silme_Onayi.png)
+  deleteBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.25)',
+    justifyContent: 'flex-end',
+  },
+  deleteSheet: {
+    backgroundColor: 'rgba(241, 245, 249, 0.96)',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: 'rgba(203, 213, 225, 0.90)',
+    paddingTop: 12,
+    paddingHorizontal: 20,
+    paddingBottom: Math.max(28, androidNavInset + 16),
+    elevation: 0,
+  },
+  deleteGrabber: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#94A3B8',
+    alignSelf: 'center',
+    marginBottom: 18,
+  },
+  deleteTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1A202C',
+    marginBottom: 10,
+  },
+  deleteBody: {
+    fontSize: 14.5,
+    lineHeight: 22,
+    color: '#475569',
+    marginBottom: 22,
+  },
+  deleteErrorText: {
+    fontSize: 12.5,
+    color: '#991B1B',
+    marginBottom: 12,
+    fontWeight: '500',
+  },
+  deleteConfirmBtn: {
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: '#B83232',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  deleteConfirmText: {
+    fontSize: 15.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  deleteCancelBtn: {
+    marginTop: 12,
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  deleteCancelText: {
+    fontSize: 15.5,
+    fontWeight: '600',
+    color: '#1A202C',
   },
 });

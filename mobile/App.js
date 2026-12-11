@@ -26,6 +26,7 @@ import PrepScreen from './PrepScreen';
 import OrderScreen from './OrderScreen';
 import ChatScreen from './ChatScreen';
 import Icon from './Icon';
+import { setToken } from './api';
 
 class ErrorBoundary extends Component {
   state = { hasError: false, error: null };
@@ -132,6 +133,7 @@ export default function App() {
   const [receivedDone, setReceivedDone] = useState(false);
   const [auditEvents, setAuditEvents] = useState(INITIAL_AUDIT_EVENTS);
   const [globalToast, setGlobalToast] = useState('');
+  const [loginNotice, setLoginNotice] = useState('');
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   useEffect(() => {
@@ -152,6 +154,7 @@ export default function App() {
     : 'chef@kitchenops.internal';
 
   const handleLogout = () => {
+    setToken(null);
     setSession(null);
     setActiveRoute('dashboard');
     setStock(INITIAL_STOCK);
@@ -160,6 +163,11 @@ export default function App() {
     setReceivedDone(false);
     setAuditEvents(INITIAL_AUDIT_EVENTS);
     setGlobalToast('');
+  };
+
+  const handleAccountDeleted = () => {
+    handleLogout();
+    setLoginNotice('Your account deletion request has been submitted.');
   };
 
   const showToast = (msg) => {
@@ -306,7 +314,10 @@ export default function App() {
       <SafeAreaView style={styles.safeContainer}>
         {!session ? (
           <LoginScreen
+            statusNotice={loginNotice}
+            onClearNotice={() => setLoginNotice('')}
             onLoginSuccess={(user, token) => {
+              setLoginNotice('');
               setSession({ user, token });
               setActiveRoute('dashboard');
             }}
@@ -325,6 +336,7 @@ export default function App() {
                   receivedDone={receivedDone}
                   onNavigate={navigate}
                   onLogout={handleLogout}
+                  onAccountDeleted={handleAccountDeleted}
                 />
               )}
               {activeRoute === 'stock' && (

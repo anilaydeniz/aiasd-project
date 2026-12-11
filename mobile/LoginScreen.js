@@ -28,7 +28,7 @@ const windowH = Dimensions.get('window').height;
 const rawDiff = screenH - windowH;
 const androidNavInset = Platform.OS === 'android' ? Math.max(rawDiff > 16 ? rawDiff : 48, 48) : 0;
 
-export default function LoginScreen({ onLoginSuccess }) {
+export default function LoginScreen({ onLoginSuccess, statusNotice, onClearNotice }) {
   const [step, setStep] = useState(1); // 1: enter email, 2: enter 4-digit code, 3: logged in
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -39,6 +39,7 @@ export default function LoginScreen({ onLoginSuccess }) {
 
   // Step 1: Request 4-digit verification code sent to email
   const handleRequestCode = async () => {
+    if (onClearNotice) onClearNotice();
     if (!email || !email.includes('@')) {
       setMessage('Please enter a valid kitchen email address.');
       setIsError(true);
@@ -200,57 +201,160 @@ export default function LoginScreen({ onLoginSuccess }) {
             bounces={false}
           >
             {step === 1 && (
-            <View style={styles.contentWrap}>
-              <View style={styles.brandHeader}>
-                {/* Exact chef hat brand logo from 01_index.png */}
-                <Image
-                  source={require('./assets/icons/chef_hat_logo.png')}
-                  style={styles.brandIcon}
-                  resizeMode="contain"
-                />
-                <Text style={styles.brandTitle}>KitchenOps</Text>
-                <Text style={styles.brandSubtitle}>
-                  Commercial Kitchen Inventory & Logistics
-                </Text>
-              </View>
+              <View style={styles.contentWrap}>
+                <View style={styles.brandHeader}>
+                  {/* Exact chef hat brand logo from 01_index.png */}
+                  <Image
+                    source={require('./assets/icons/chef_hat_logo.png')}
+                    style={styles.brandIcon}
+                    resizeMode="contain"
+                  />
+                  <Text style={styles.brandTitle}>KitchenOps</Text>
+                  <Text style={styles.brandSubtitle}>
+                    Commercial Kitchen Inventory & Logistics
+                  </Text>
+                </View>
 
-              <View style={styles.card}>
-                <Text style={styles.cardHeaderNotice}>
-                  Enter staff email to receive a login code.
-                </Text>
-                <Text style={styles.label}>E-mail address</Text>
-                <View style={styles.inputWrapper}>
-                  <Icon name="mail" size={20} color="#1E293B" style={styles.inputPrefixIcon} />
+                <View style={styles.card}>
+                  <Text style={styles.cardHeaderNotice}>
+                    Enter staff email to receive a login code.
+                  </Text>
+                  <Text style={styles.label}>E-mail address</Text>
+                  <View style={styles.inputWrapper}>
+                    <Icon name="mail" size={20} color="#1E293B" style={styles.inputPrefixIcon} />
+                    <TextInput
+                      style={styles.inputWithIcon}
+                      placeholder="chef@kitchenops.internal"
+                      placeholderTextColor="#94A3B8"
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                      autoCorrect={false}
+                      value={email}
+                      onChangeText={setEmail}
+                    />
+                  </View>
+
+                  <TouchableOpacity
+                    style={[styles.primaryButton, loading && styles.buttonDisabled]}
+                    onPress={handleRequestCode}
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.primaryButtonText}>Send code</Text>
+                    )}
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.demoButton, loading && styles.demoButtonDisabled]}
+                    onPress={handleDemoLogin}
+                    disabled={loading}
+                  >
+                    <Text style={styles.demoButtonText}>Demo</Text>
+                  </TouchableOpacity>
+
+                  <View style={styles.legalFooterRow}>
+                    <TouchableOpacity
+                      onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.privacyLinkText}>Privacy Policy</Text>
+                    </TouchableOpacity>
+                    <Text style={styles.legalDot}>·</Text>
+                    <Text style={styles.versionTagText}>v{APP_VERSION_LABEL}</Text>
+                  </View>
+
+                  {message || statusNotice ? (
+                    <View
+                      style={[
+                        styles.messageBanner,
+                        isError && message ? styles.messageBannerError : styles.messageBannerSuccess,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.messageBannerText,
+                          isError && message ? styles.messageTextError : styles.messageTextSuccess,
+                        ]}
+                      >
+                        {message || statusNotice}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            )}
+
+            {step === 2 && (
+              <View style={styles.step2Wrap}>
+                <TouchableOpacity
+                  style={styles.topBackTouch}
+                  onPress={() => {
+                    setStep(1);
+                    setCode('');
+                    setMessage('');
+                    setIsError(false);
+                  }}
+                >
+                  <Icon name="back" size={18} color="#1E293B" />
+                  <Text style={styles.topBackText}>Back</Text>
+                </TouchableOpacity>
+
+                <View style={styles.step2Header}>
+                  <Text style={styles.step2Title}>Enter verification code</Text>
+                  <Text style={styles.step2Subtitle} numberOfLines={1} ellipsizeMode="tail">
+                    Code sent to {email || 'chef@kitchenops.internal'} (Valid 10 min)
+                  </Text>
+                </View>
+
+                {/* 4 Floating OTP Boxes directly on kitchen background matching 02_code.png */}
+                <View style={styles.otpGrid}>
+                  {[0, 1, 2, 3].map((idx) => {
+                    const isActive = code.length === idx || (code.length === 4 && idx === 3);
+                    return (
+                      <View
+                        key={idx}
+                        style={[
+                          styles.otpBox,
+                          isActive && styles.otpBoxActive,
+                        ]}
+                      >
+                        <Text style={styles.otpBoxChar}>{code[idx] || ''}</Text>
+                      </View>
+                    );
+                  })}
                   <TextInput
-                    style={styles.inputWithIcon}
-                    placeholder="chef@kitchenops.internal"
-                    placeholderTextColor="#94A3B8"
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                    autoCorrect={false}
-                    value={email}
-                    onChangeText={setEmail}
+                    style={styles.hiddenOtpInput}
+                    keyboardType="number-pad"
+                    maxLength={4}
+                    value={code}
+                    onChangeText={setCode}
+                    autoFocus
                   />
                 </View>
 
+                {/* Log in Button matching 02_code.png */}
                 <TouchableOpacity
                   style={[styles.primaryButton, loading && styles.buttonDisabled]}
-                  onPress={handleRequestCode}
+                  onPress={handleVerifyCode}
                   disabled={loading}
                 >
                   {loading ? (
                     <ActivityIndicator color="#FFFFFF" />
                   ) : (
-                    <Text style={styles.primaryButtonText}>Send code</Text>
+                    <Text style={styles.primaryButtonText}>Log in</Text>
                   )}
                 </TouchableOpacity>
 
+                {/* Send a new code pill with 20 dp refresh icon */}
                 <TouchableOpacity
-                  style={[styles.demoButton, loading && styles.demoButtonDisabled]}
-                  onPress={handleDemoLogin}
+                  style={styles.resendPill}
+                  onPress={handleRequestCode}
                   disabled={loading}
                 >
-                  <Text style={styles.demoButtonText}>Demo</Text>
+                  <Icon name="refresh" size={20} color="#2F3B52" style={{ marginRight: 8 }} />
+                  <Text style={styles.resendPillText}>Send a new code (01:00)</Text>
                 </TouchableOpacity>
 
                 {message ? (
@@ -271,89 +375,25 @@ export default function LoginScreen({ onLoginSuccess }) {
                   </View>
                 ) : null}
               </View>
-            </View>
-          )}
 
-          {step === 2 && (
-            <View style={styles.step2Wrap}>
-              <TouchableOpacity
-                style={styles.topBackTouch}
-                onPress={() => {
-                  setStep(1);
-                  setCode('');
-                  setMessage('');
-                  setIsError(false);
-                }}
-              >
-                <Icon name="back" size={18} color="#1E293B" />
-                <Text style={styles.topBackText}>Back</Text>
-              </TouchableOpacity>
-
-              <View style={styles.step2Header}>
-                <Text style={styles.step2Title}>Enter verification code</Text>
-                <Text style={styles.step2Subtitle} numberOfLines={1} ellipsizeMode="tail">
-                  Code sent to {email || 'chef@kitchenops.internal'} (Valid 10 min)
-                </Text>
-              </View>
-
-              {/* 4 Floating OTP Boxes directly on kitchen background matching 02_code.png */}
-              <View style={styles.otpGrid}>
-                {[0, 1, 2, 3].map((idx) => {
-                  const isActive = code.length === idx || (code.length === 4 && idx === 3);
-                  return (
-                    <View
-                      key={idx}
-                      style={[
-                        styles.otpBox,
-                        isActive && styles.otpBoxActive,
-                      ]}
-                    >
-                      <Text style={styles.otpBoxChar}>{code[idx] || ''}</Text>
-                    </View>
-                  );
-                })}
-                <TextInput
-                  style={styles.hiddenOtpInput}
-                  keyboardType="number-pad"
-                  maxLength={4}
-                  value={code}
-                  onChangeText={setCode}
-                  autoFocus
-                />
-              </View>
-
-              {/* Log in Button matching 02_code.png */}
-              <TouchableOpacity
-                style={[styles.primaryButton, loading && styles.buttonDisabled]}
-                onPress={handleVerifyCode}
-                disabled={loading}
-              >
-                {loading ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.primaryButtonText}>Log in</Text>
-                )}
-              </TouchableOpacity>
-
-              {/* Send a new code pill with 20 dp refresh icon */}
-              <TouchableOpacity
-                style={styles.resendPill}
-                onPress={handleRequestCode}
-                disabled={loading}
-              >
-                <Icon name="refresh" size={20} color="#2F3B52" style={{ marginRight: 8 }} />
-                <Text style={styles.resendPillText}>Send a new code (01:00)</Text>
-              </TouchableOpacity>
-
-              {isError && message ? (
-                <View style={[styles.messageBanner, styles.messageBannerError]}>
-                  <Text style={[styles.messageBannerText, styles.messageTextError]}>
-                    {message}
-                  </Text>
+              {statusNotice && !message ? (
+              <View style={styles.deletionNoticeCard}>
+                <View style={styles.deletionNoticeIconCircle}>
+                  <Icon name="check" size={16} color="#166534" />
                 </View>
-              ) : null}
-            </View>
-          )}
+                <Text style={styles.deletionNoticeText}>{statusNotice}</Text>
+              </View>
+            ) : null}
+
+            {statusNotice && !message ? (
+              <View style={styles.deletionNoticeCard}>
+                <View style={styles.deletionNoticeIconCircle}>
+                  <Icon name="check" size={16} color="#166534" />
+                </View>
+                <Text style={styles.deletionNoticeText}>{statusNotice}</Text>
+              </View>
+            ) : null}
+            )}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -497,6 +537,34 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.3,
+  },
+  deletionNoticeCard: {
+    marginTop: 16,
+    backgroundColor: 'rgba(243, 246, 250, 0.84)',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.72)',
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    elevation: 0,
+  },
+  deletionNoticeIconCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#DCFCE7',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  deletionNoticeText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '500',
+    color: '#1E293B',
   },
   messageBanner: {
     marginTop: 14,

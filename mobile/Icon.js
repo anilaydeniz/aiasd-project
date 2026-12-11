@@ -39,6 +39,7 @@ const ICON_MAP = {
   search: require('./assets/icons/ikon_search.png'),
   cam: require('./assets/icons/ikon_cam.png'),
   trash: require('./assets/icons/ikon_trash.png'),
+  shield: require('./assets/icons/ikon_shield.png'),
   x: require('./assets/icons/ikon_x.png'),
   utensils: require('./assets/icons/ikon_utensils.png'),
   note: require('./assets/icons/ikon_note.png'),

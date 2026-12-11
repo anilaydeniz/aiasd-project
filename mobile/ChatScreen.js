@@ -429,6 +429,10 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
             <Text style={styles.typingIndicatorText}>KitchenOps AI is searching recipes and stock...</Text>
           </View>
         ) : null}
+
+        <Text style={styles.chatFooterDisclaimer}>
+          {'AI answers can be inaccurate.\nCheck inventory counts before acting.\nMessages are processed by Google Gemini API.'}
+        </Text>
       </ScrollView>
 
       {/* Fixed Bottom Input Area — lifts cleanly above keyboard on both Android edge-to-edge and iOS */}
@@ -436,9 +440,9 @@ export default function ChatScreen({ user, onNavigate, onLogout }) {
         style={[
           styles.bottomFixedContainer,
           keyboardOpen &&
-            (Platform.OS === 'android'
-              ? { paddingBottom: androidKbPad || 12 }
-              : styles.bottomFixedContainerKeyboardOpen),
+          (Platform.OS === 'android'
+            ? { paddingBottom: androidKbPad || 12 }
+            : styles.bottomFixedContainerKeyboardOpen),
         ]}
       >
         {/* Horizontal Scrollable Quick Question Chips (smooth swipe/scroll with 5 questions) */}
@@ -573,6 +577,15 @@ const styles = StyleSheet.create({
     color: '#64748B',
     marginBottom: 10,
     fontWeight: '500',
+  },
+  chatFooterDisclaimer: {
+    marginTop: 14,
+    marginBottom: 6,
+    fontSize: 12.5,
+    lineHeight: 19,
+    color: '#334155',
+    textAlign: 'center',
+    fontWeight: '400',
   },
   quotaPill: {
     flexDirection: 'row',

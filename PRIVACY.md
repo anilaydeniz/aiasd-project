@@ -1,6 +1,7 @@
 # Privacy Policy for KitchenOps
 
 **Effective Date:** November 21, 2026  
+**Last Updated:** December 11, 2026  
 **Application:** KitchenOps (Commercial Kitchen Inventory & Restock Logistics)  
 **Developer:** Anıl Aydeniz (`220504045@st.atlas.edu.tr`)  
 **Package Name:** `com.anilaydeniz.kitchenops`
@@ -54,7 +55,7 @@ KitchenOps does not sell, lease, or monetize your operational or personal data. 
 
 ### 5.1 Account & Data Deletion
 Users may permanently delete their KitchenOps account and associated personal data (e-mail session tokens, local chef first name, AI chat usage counts, and AI content reports) at any time via two paths:
-1. **In-App Deletion:** Open **KitchenOps → Dashboard → Account & Privacy → Delete Account** and confirm deletion.
+1. **In-App Deletion:** Open **KitchenOps → Dashboard → Delete Account** (at the bottom of the Dashboard screen) and confirm deletion.
 2. **Web Deletion Page:** Visit [https://kitchenops-api-ekg4.onrender.com/web/delete-account.html](https://kitchenops-api-ekg4.onrender.com/web/delete-account.html), verify your e-mail with a 4-digit code, and submit the deletion request.
 * All associated user tokens and account records are deleted immediately upon confirmation. Shared operational kitchen stock baselines remain anonymized with no personal e-mail attached.
 
