@@ -24,6 +24,7 @@
       <input type="email" id="email-input" class="input-portion" style="width: 100%; text-align: left; padding: 10px;" placeholder="chef@kitchenops.internal" required>
     </div>
     <button class="button" id="btn-send-code" type="button">Send Verification Code</button>
+    <button class="button secondary" id="btn-demo" type="button" style="margin-top: 10px;">Demo</button>
   </div>
 
   <div id="step-code" class="hidden" style="margin-top: 14px;">
@@ -37,10 +38,12 @@
   <div id="status-message" class="card" style="margin-top: 16px; display: none;"></div>
 </main>
 
+<script src="demo-config.js"></script>
 <script>
 const emailInput = document.querySelector("#email-input");
 const codeInput = document.querySelector("#code-input");
 const btnSendCode = document.querySelector("#btn-send-code");
+const btnDemo = document.querySelector("#btn-demo");
 const btnVerifyCode = document.querySelector("#btn-verify-code");
 const stepEmail = document.querySelector("#step-email");
 const stepCode = document.querySelector("#step-code");
@@ -72,6 +75,34 @@ btnSendCode.addEventListener("click", async () => {
       stepCode.classList.remove("hidden");
     } else {
       showMsg(data.detail || `Request failed (${res.status})`, true);
+    }
+  } catch (err) {
+    showMsg("Network error connecting to server.", true);
+  }
+});
+
+btnDemo.addEventListener("click", async () => {
+  const cfg = window.__KITCHENOPS_DEMO__ || {};
+  const email = (cfg.email || "").trim();
+  const code = (cfg.code || "").trim();
+  if (!email || !code) {
+    showMsg("Demo review account is not configured on the server.", true);
+    return;
+  }
+  showMsg("Signing in with Demo account...");
+  try {
+    const res = await fetch("/auth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, code })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 200 && data.token) {
+      sessionStorage.setItem("token", data.token);
+      showMsg("Success! Redirecting to kitchen dashboard...");
+      window.location.href = "home.html";
+    } else {
+      showMsg(data.detail || `Demo sign-in failed (${res.status})`, true);
     }
   } catch (err) {
     showMsg("Network error connecting to server.", true);

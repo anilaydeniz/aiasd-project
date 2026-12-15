@@ -1,16 +1,16 @@
 {
   "store": "Huawei AppGallery",
   "S1": {
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "developer_name": "Anil Aydeniz",
-    "status": "applied",
+    "status": "verified",
     "evidence": "store_s1_huawei.png"
   },
   "S2": {
-    "date": "2026-10-29",
+    "date": "2026-12-15",
     "app_name": "KitchenOps",
     "package": "com.anilaydeniz.kitchenops",
-    "evidence": "store_s2.png"
+    "evidence": "store_s2_huawei.png"
   },
   "S3": {
     "date": "2026-11-21",
@@ -58,11 +58,11 @@
     "fixed": 4
   },
   "S5": {
-    "date": "2026-12-13",
+    "date": "2026-12-15",
     "version": "1.0.11 (13)",
     "status": "in review",
     "screenshots": 8,
     "privacy_url": "https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de",
-    "evidence": "store_s5.png"
+    "evidence": "store_s5_huawei.png"
   }
 }

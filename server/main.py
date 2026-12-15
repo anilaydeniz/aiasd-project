@@ -16,10 +16,12 @@ compares the two.
 
 import json
 import os
+import secrets
 import urllib.request
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 from server import account, chat, course_login, orders, prep
@@ -82,15 +84,64 @@ def _custom_deliver(email: str, code: str) -> None:
 course_login._deliver = _custom_deliver
 
 app = FastAPI(title="KitchenOps")
+
+
+@app.middleware("http")
+async def _legacy_review_code_bridge(request: Request, call_next):
+    """Allow the previous store build's review code until a new build is live (Issue #29)."""
+    if request.method == "POST" and request.url.path == "/auth/token":
+        review_email = os.environ.get("AIASD_REVIEW_EMAIL", "").strip().lower()
+        review_code = os.environ.get("AIASD_REVIEW_CODE", "").strip()
+        prev_code = os.environ.get("AIASD_REVIEW_CODE_PREV", "").strip()
+        if review_email and review_code and prev_code and prev_code != review_code:
+            raw_body = await request.body()
+            try:
+                payload = json.loads(raw_body.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                payload = None
+            if isinstance(payload, dict):
+                req_email = str(payload.get("email", "")).strip().lower()
+                req_code = str(payload.get("code", "")).strip()
+                if req_email == review_email and secrets.compare_digest(
+                    req_code.encode("utf-8"), prev_code.encode("utf-8")
+                ):
+                    payload["code"] = review_code
+                    rewritten = json.dumps(payload).encode("utf-8")
+                    request._body = rewritten
+
+                    async def _receive() -> dict:
+                        return {"type": "http.request", "body": rewritten, "more_body": False}
+
+                    request._receive = _receive
+    return await call_next(request)
+
+
 app.include_router(course_login.router)
 app.include_router(account.router)
 app.include_router(prep.router)
 app.include_router(orders.router)
 app.include_router(chat.router)
 
+
+class _WebStaticFiles(StaticFiles):
+    """Serves static web files and exposes runtime review credentials to web/login.html."""
+
+    async def get_response(self, path: str, scope) -> Response:
+        if path == "demo-config.js":
+            email = os.environ.get("AIASD_REVIEW_EMAIL", "").strip().lower()
+            code = os.environ.get("AIASD_REVIEW_CODE", "").strip()
+            body = f"window.__KITCHENOPS_DEMO__ = {json.dumps({'email': email, 'code': code})};\n"
+            return Response(
+                content=body,
+                media_type="application/javascript",
+                headers={"Cache-Control": "no-store"},
+            )
+        return await super().get_response(path, scope)
+
+
 WEB = Path(__file__).resolve().parent.parent / "web"
 if WEB.is_dir():
-    app.mount("/web", StaticFiles(directory=WEB, html=True), name="web")
+    app.mount("/web", _WebStaticFiles(directory=WEB, html=True), name="web")
 
 
 @app.get("/health")

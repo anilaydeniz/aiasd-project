@@ -100,6 +100,7 @@ Free core tier for single-station kitchens (up to 30 inventory items and 10 dail
 - 2026-12-02 — Week 10 full 13-screen mobile completion & live AI upgrade (§5.4): updated server/chat.py to gemini-flash-latest, implemented DashboardScreen, InventoryScreen, FifoScreen, ReceivingScreen, and AuditScreen with native expo-camera barcode scanning, refined PrepScreen and OrderScreen layouts, and improved Android keyboard and navigation bar handling across mobile/.
 - 2026-12-03 — Week 10 deployment diagram & architecture sync (§5.5, §5.8): authored week10/deployment_10.md with Mermaid deployment topology, node table, and LLM_API_KEY storage note, and synchronized week05/DESIGN.md to match all deployed services and mobile screens.
 - 2026-12-14 — §12 & store fallback (Huawei AppGallery): Google Play refused initial production access after the 14-day closed test; initiated individual developer verification on Huawei AppGallery (`Developer ID 30090000040484983`) as second/target store to guarantee timely public release, updated `PROPOSAL.md` §12 and `week04/store.json` S1 (preserving prior Google Play S2–S5 records until AppGallery app submission).
+- 2026-12-15 — Huawei AppGallery S1 verified & S2/S5 submitted: Huawei individual developer account verified; created `KitchenOps` (`com.anilaydeniz.kitchenops`, App ID `120299983`) and submitted signed APK `1.0.11 (13)` for public release review (199 countries including Turkey, excluding Chinese mainland), with updated evidence in `week04/store.json`.
 
 
 
