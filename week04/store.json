@@ -1,10 +1,10 @@
 {
-  "store": "Google Play",
+  "store": "Huawei AppGallery",
   "S1": {
-    "date": "2026-10-14",
+    "date": "2026-12-14",
     "developer_name": "Anil Aydeniz",
-    "status": "verified",
-    "evidence": "store_s1.png"
+    "status": "applied",
+    "evidence": "store_s1_huawei.png"
   },
   "S2": {
     "date": "2026-10-29",
