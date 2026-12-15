@@ -1,10 +1,8 @@
-# AIASD Project — Student Repository
+# KitchenOps
 
-**AI-Assisted Software Development · Atlas University · Fall 2026–2027 · Prof. Dr. Vedat Coşkun**
+**KitchenOps** (`com.anilaydeniz.kitchenops`) is a commercial kitchen inventory, dish preparation depletion, FIFO expiry tracking, and smart restock logistics platform built for restaurant chefs and kitchen managers. Chefs log prepared dish portions on mobile so raw ingredient stocks automatically deduct on the FastAPI server, monitor 48-hour FIFO spoilage alerts, scan inbound deliveries, dispatch automated supplier replenishment orders, and query an authenticated Google Gemini AI kitchen assistant with in-app reporting and data-sharing consent.
 
-Start here — the same page in two languages:
-
-- **English:** [`AI_README_EN.md`](AI_README_EN.md)
-- **Türkçe:** [`AI_README_TR.md`](AI_README_TR.md)
-
-The course documents at the root start with `AI_` and end in `_EN` or `_TR`; each week's assignment is in its own `weekNN/` folder, also in both languages.
+- **Store:** Huawei AppGallery (developer verification in progress, S1 `2026-12-14`) · Google Play Closed Testing (`1.0.11 (13)`) *(public store link will be added upon S6 release)*
+- **Project Report:** [`week11/PROJECT_REPORT.md`](week11/PROJECT_REPORT.md)
+- **User Manual:** [`week11/USER_MANUAL.md`](week11/USER_MANUAL.md)
+- **Privacy Policy:** [`PRIVACY.md`](PRIVACY.md)
