@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KitchenOps - AI Kitchen Assistant</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .chat-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 240px;
+    max-height: 46vh;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .bubble {
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 0.92rem;
+    line-height: 1.45;
+    max-width: 92%;
+  }
+  .bubble.user {
+    align-self: flex-end;
+    background: #2b6cb0;
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .bubble.assistant {
+    align-self: flex-start;
+    background: #f7fafc;
+    border: 1px solid #cbd5e0;
+    color: #1d2329;
+    border-bottom-left-radius: 4px;
+  }
+  .ai-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  .ai-badge {
+    display: inline-block;
+    background: #ebf8ff;
+    color: #2b6cb0;
+    border: 1px solid #bee3f8;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .btn-report-link {
+    background: transparent;
+    border: none;
+    color: #c53030;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 2px 4px;
+    text-decoration: underline;
+  }
+  .consent-card {
+    border: 1px solid #bee3f8;
+    background: #ebf8ff;
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .report-box {
+    border: 1px solid #feb2b2;
+    background: #fff5f5;
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chat-composer {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .chat-composer input {
+    flex: 1;
+  }
+  .chat-composer button {
+    width: auto;
+    min-width: 78px;
+    padding: 12px 16px;
+  }
+</style>
+</head>
+<body>
+<!-- serves: REQ-009, REQ-010, REQ-006 -->
+<main class="phone">
+  <div class="row">
+    <div>
+      <span class="meta">AI KITCHEN ASSISTANT</span>
+      <h1 style="margin: 0; font-size: 1.4rem;">KitchenOps AI</h1>
+    </div>
+    <div style="text-align: right;">
+      <a href="home.html" class="meta" style="cursor: pointer; margin-right: 8px;">Dashboard</a>
+      <a href="login.html" id="btn-logout" class="meta" style="cursor: pointer;">Logout</a>
+    </div>
+  </div>
+
+  <div class="row">
+    <span class="meta">Powered by Google Gemini API</span>
+    <span class="badge warning" id="quota-badge">Daily: 20/20</span>
+  </div>
+
+  <!-- First-Use AI Data Sharing Consent Card -->
+  <div id="consent-card" class="consent-card">
+    <strong style="color: #1a365d;">AI Data Sharing Permission</strong>
+    <p style="font-size: 0.88rem;">
+      To answer your kitchen questions, your typed message and referenced pantry stock / FIFO expiry summary are sent to <strong>Google Gemini API (Google LLC)</strong>.
+      <strong>Your e-mail address and login token are never shared</strong> with the AI provider.
+    </p>
+    <a href="https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de" target="_blank" rel="noopener noreferrer" style="font-size: 0.85rem; color: #2b6cb0; font-weight: 600;">
+      Read Privacy Policy
+    </a>
+    <button type="button" class="button" id="btn-consent-accept">Allow &amp; Start AI Chat</button>
+  </div>
+
+  <!-- Quick Prompts -->
+  <div id="quick-prompts" class="chips-row hidden">
+    <button type="button" class="chip" data-prompt="What expires soon?">What expires soon?</button>
+    <button type="button" class="chip" data-prompt="Rigatoni Pomodoro recipe">Rigatoni Pomodoro recipe</button>
+    <button type="button" class="chip" data-prompt="Current stock levels">Current stock levels</button>
+  </div>
+
+  <!-- Chat Messages Feed -->
+  <div id="chat-feed" class="chat-feed hidden"></div>
+
+  <!-- Inline Report AI Answer Panel (REQ-010) -->
+  <div id="report-panel" class="report-box hidden">
+    <div class="row">
+      <strong style="color: #9b2c2c; font-size: 0.9rem;">Report AI Answer</strong>
+      <button type="button" id="btn-report-cancel" style="background: none; border: none; color: #4a5568; font-weight: 700; cursor: pointer;">Cancel</button>
+    </div>
+    <p class="meta" id="report-preview" style="font-style: italic;"></p>
+    <label for="report-reason" style="font-size: 0.85rem;">Select reason:</label>
+    <select id="report-reason">
+      <option value="Incorrect inventory balance or unit">Incorrect inventory balance or unit</option>
+      <option value="Safety / Allergen hazard">Safety / Allergen hazard</option>
+      <option value="Wrong recipe portions or ingredients">Wrong recipe portions or ingredients</option>
+    </select>
+    <button type="button" class="button danger" id="btn-report-submit">Submit Report</button>
+  </div>
+
+  <div id="status-banner" class="card hidden" style="font-size: 0.88rem;"></div>
+
+  <!-- Chat Input Composer -->
+  <form id="chat-form" class="chat-composer hidden">
+    <input type="text" id="chat-input" placeholder="Ask about expiring lots, stock, recipes..." autocomplete="off" required>
+    <button type="submit" class="button" id="btn-send">Send</button>
+  </form>
+
+  <div style="text-align: center; margin-top: 4px;">
+    <a href="https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de" target="_blank" rel="noopener noreferrer" class="meta" style="color: #2b6cb0; text-decoration: underline;">
+      Privacy Policy
+    </a>
+  </div>
+</main>
+
+<script>
+const token = sessionStorage.getItem("token");
+if (!token) {
+  window.location.href = "login.html";
+}
+
+const CONSENT_KEY = "kitchenops_web_ai_consent";
+const consentCard = document.querySelector("#consent-card");
+const btnConsentAccept = document.querySelector("#btn-consent-accept");
+const quickPrompts = document.querySelector("#quick-prompts");
+const chatFeed = document.querySelector("#chat-feed");
+const chatForm = document.querySelector("#chat-form");
+const chatInput = document.querySelector("#chat-input");
+const btnSend = document.querySelector("#btn-send");
+const quotaBadge = document.querySelector("#quota-badge");
+const reportPanel = document.querySelector("#report-panel");
+const reportPreview = document.querySelector("#report-preview");
+const reportReason = document.querySelector("#report-reason");
+const btnReportCancel = document.querySelector("#btn-report-cancel");
+const btnReportSubmit = document.querySelector("#btn-report-submit");
+const statusBanner = document.querySelector("#status-banner");
+const btnLogout = document.querySelector("#btn-logout");
+
+let reportingAnswerText = "";
+
+btnLogout.addEventListener("click", () => {
+  sessionStorage.removeItem("token");
+  window.location.href = "login.html";
+});
+
+function showBanner(text, isError = false) {
+  statusBanner.classList.remove("hidden");
+  statusBanner.textContent = text;
+  statusBanner.style.borderColor = isError ? "#e53e3e" : "#38a169";
+  statusBanner.style.color = isError ? "#c53030" : "#22543d";
+}
+
+function appendMessage(role, text) {
+  const bubble = document.createElement("div");
+  bubble.className = `bubble ${role}`;
+
+  if (role === "assistant") {
+    const header = document.createElement("div");
+    header.className = "ai-header";
+
+    const badge = document.createElement("span");
+    badge.className = "ai-badge";
+    badge.textContent = "AI answer";
+
+    const reportBtn = document.createElement("button");
+    reportBtn.type = "button";
+    reportBtn.className = "btn-report-link";
+    reportBtn.textContent = "Report";
+    reportBtn.addEventListener("click", () => {
+      reportingAnswerText = text;
+      reportPreview.textContent = `"${text.slice(0, 100)}${text.length > 100 ? "..." : ""}"`;
+      reportPanel.classList.remove("hidden");
+      statusBanner.classList.add("hidden");
+    });
+
+    header.appendChild(badge);
+    header.appendChild(reportBtn);
+    bubble.appendChild(header);
+  }
+
+  const body = document.createElement("div");
+  body.textContent = text;
+  bubble.appendChild(body);
+  chatFeed.appendChild(bubble);
+  chatFeed.scrollTop = chatFeed.scrollHeight;
+}
+
+function unlockChat() {
+  consentCard.classList.add("hidden");
+  quickPrompts.classList.remove("hidden");
+  chatFeed.classList.remove("hidden");
+  chatForm.classList.remove("hidden");
+  if (chatFeed.children.length === 0) {
+    appendMessage(
+      "assistant",
+      "Hello Chef! Ask me what expires soon (FIFO batches), live stock levels, recipe portions, or restock orders."
+    );
+  }
+}
+
+if (localStorage.getItem(CONSENT_KEY) === "accepted") {
+  unlockChat();
+}
+
+btnConsentAccept.addEventListener("click", () => {
+  localStorage.setItem(CONSENT_KEY, "accepted");
+  unlockChat();
+});
+
+async function sendPrompt(messageText) {
+  const text = messageText.trim();
+  if (!text) return;
+
+  statusBanner.classList.add("hidden");
+  appendMessage("user", text);
+  chatInput.value = "";
+  btnSend.disabled = true;
+  btnSend.textContent = "...";
+
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({ message: text })
+    });
+
+    if (res.status === 401) {
+      sessionStorage.removeItem("token");
+      window.location.href = "login.html";
+      return;
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 200) {
+      const answer = data.reply || data.answer || "No reply returned.";
+      appendMessage("assistant", answer);
+      if (typeof data.remaining_quota === "number") {
+        quotaBadge.textContent = `Daily: ${data.remaining_quota}/20`;
+      }
+    } else if (res.status === 429) {
+      quotaBadge.textContent = "Daily: 0/20";
+      showBanner(data.detail || "Daily message limit reached (20/day).", true);
+    } else {
+      showBanner(data.detail || `AI service error (${res.status}).`, true);
+    }
+  } catch (err) {
+    showBanner("Network error reaching KitchenOps AI server.", true);
+  } finally {
+    btnSend.disabled = false;
+    btnSend.textContent = "Send";
+  }
+}
+
+chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  sendPrompt(chatInput.value);
+});
+
+document.querySelectorAll(".chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    sendPrompt(chip.getAttribute("data-prompt") || "");
+  });
+});
+
+btnReportCancel.addEventListener("click", () => {
+  reportPanel.classList.add("hidden");
+  reportingAnswerText = "";
+});
+
+btnReportSubmit.addEventListener("click", async () => {
+  if (!reportingAnswerText) return;
+  btnReportSubmit.disabled = true;
+  try {
+    const res = await fetch("/chat/report", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        answer: reportingAnswerText,
+        reason: reportReason.value
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 200) {
+      reportPanel.classList.add("hidden");
+      showBanner(`Report ${data.report_id || ""} submitted. Thank you for helping keep KitchenOps accurate.`);
+    } else {
+      showBanner(data.detail || `Could not submit report (${res.status}).`, true);
+    }
+  } catch (err) {
+    showBanner("Network error while submitting report.", true);
+  } finally {
+    btnReportSubmit.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

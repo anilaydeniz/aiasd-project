@@ -27,6 +27,8 @@
       <label for="recipe-select" style="display: block; font-weight: 600; margin-bottom: 6px;">Recipe Selection</label>
       <select id="recipe-select" class="input-portion" style="width: 100%; text-align: left; padding: 10px;" required>
         <option value="rigatoni_pomodoro" selected>Rigatoni Pomodoro (120g pasta, 80g sauce / portion)</option>
+        <option value="penne_arrabbiata">Penne Arrabbiata (110g pasta, 90g sauce / portion)</option>
+        <option value="creamy_fettuccine">Creamy Fettuccine (130g pasta, 50ml cream / portion)</option>
       </select>
     </div>
 
@@ -51,7 +53,7 @@
           <span style="color: #c53030; font-weight: 700;" id="deduct-pasta">-1.20 kg</span>
         </div>
         <div class="item-row" style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-          <span>Tomato Sauce Base</span>
+          <span id="label-secondary">Tomato Sauce Base</span>
           <span style="color: #c53030; font-weight: 700;" id="deduct-sauce">-0.80 kg</span>
         </div>
         <div class="item-row" style="display: flex; justify-content: space-between;">
@@ -81,11 +83,18 @@ const btnDec = document.querySelector("#btn-dec");
 const btnInc = document.querySelector("#btn-inc");
 const portionBadge = document.querySelector("#portion-badge");
 const deductPasta = document.querySelector("#deduct-pasta");
+const labelSecondary = document.querySelector("#label-secondary");
 const deductSauce = document.querySelector("#deduct-sauce");
 const prepForm = document.querySelector("#prep-form");
 const resultCard = document.querySelector("#result-card");
 const recipeSelect = document.querySelector("#recipe-select");
 const btnLogout = document.querySelector("#btn-logout");
+
+const RECIPES_BOM = {
+  rigatoni_pomodoro: { pasta: 0.12, secondaryLabel: "Tomato Sauce Base", secondaryPer: 0.08, secondaryUnit: "kg" },
+  penne_arrabbiata: { pasta: 0.11, secondaryLabel: "Tomato Sauce Base", secondaryPer: 0.09, secondaryUnit: "kg" },
+  creamy_fettuccine: { pasta: 0.13, secondaryLabel: "Cooking Cream 35%", secondaryPer: 0.05, secondaryUnit: "L" }
+};
 
 btnLogout.addEventListener("click", () => {
   sessionStorage.removeItem("token");
@@ -94,10 +103,14 @@ btnLogout.addEventListener("click", () => {
 
 function updatePreview() {
   const portions = parseInt(portionInput.value, 10) || 0;
+  const bom = RECIPES_BOM[recipeSelect.value] || RECIPES_BOM.rigatoni_pomodoro;
   portionBadge.textContent = `${portions} Portions`;
-  deductPasta.textContent = `-${(portions * 0.12).toFixed(2)} kg`;
-  deductSauce.textContent = `-${(portions * 0.08).toFixed(2)} kg`;
+  deductPasta.textContent = `-${(portions * bom.pasta).toFixed(2)} kg`;
+  labelSecondary.textContent = bom.secondaryLabel;
+  deductSauce.textContent = `-${(portions * bom.secondaryPer).toFixed(2)} ${bom.secondaryUnit}`;
 }
+
+recipeSelect.addEventListener("change", updatePreview);
 
 btnDec.addEventListener("click", () => {
   let val = parseInt(portionInput.value, 10) || 1;
@@ -152,7 +165,11 @@ prepForm.addEventListener("submit", async (e) => {
     if (res.status === 200 || res.status === 201) {
       resultCard.style.borderColor = "#38a169";
       resultCard.style.color = "#22543d";
-      resultCard.textContent = `Stock Depleted! Audit Log #${data.audit_log_id || "TX-9042"} created. ${portions} portions recorded.`;
+      const inv = data.inventory || {};
+      const invSummary = inv.pasta !== undefined
+        ? ` Remaining live stock: Pasta ${Number(inv.pasta).toFixed(2)} kg, Sauce ${Number(inv.tomato_sauce).toFixed(2)} kg, Cream ${Number(inv.cooking_cream).toFixed(2)} L.`
+        : "";
+      resultCard.textContent = `Stock Depleted! Audit Log #${data.audit_log_id} created. ${portions} portions recorded.${invSummary}`;
     } else {
       resultCard.style.borderColor = "#e53e3e";
       resultCard.style.color = "#c53030";

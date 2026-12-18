@@ -51,3 +51,64 @@ def test_review_account_accepts_1234_and_previous_store_code(monkeypatch):
     # Non-review user cannot log in with 1234
     res_other = client.post("/auth/token", json={"email": "other@example.test", "code": "1234"})
     assert res_other.status_code == 401
+
+
+def test_web_client_parity_chat_delete_account_and_privacy():
+    login_html = client.get("/web/login.html")
+    assert login_html.status_code == 200
+    assert "Privacy Policy" in login_html.text
+
+    home_html = client.get("/web/home.html")
+    assert home_html.status_code == 200
+    assert "chat.html" in home_html.text
+    assert "Delete Account" in home_html.text
+    assert "/auth/delete-account" in home_html.text
+    assert "Privacy Policy" in home_html.text
+    assert "stock-cream" in home_html.text
+
+    chat_html = client.get("/web/chat.html")
+    assert chat_html.status_code == 200
+    assert "AI Data Sharing Permission" in chat_html.text
+    assert "AI answer" in chat_html.text
+    assert "/chat/report" in chat_html.text
+    assert "Privacy Policy" in chat_html.text
+
+
+def test_prep_all_recipes_sync_inventory_and_unique_tx_ids():
+    from server.course_login import current_user
+    from server.prep import INVENTORY
+
+    INVENTORY["pasta"] = 50.0
+    INVENTORY["tomato_sauce"] = 30.0
+    INVENTORY["cooking_cream"] = 3.5
+    app.dependency_overrides[current_user] = lambda: "chef@kitchenops.internal"
+    try:
+        r1 = client.post("/prep/portions", json={"recipe_id": "penne_arrabbiata", "portions": 2})
+        assert r1.status_code == 200
+        d1 = r1.json()
+        assert d1["inventory"]["pasta"] == 49.78
+        assert d1["inventory"]["tomato_sauce"] == 29.82
+
+        r2 = client.post("/prep/portions", json={"recipe_id": "creamy_fettuccine", "portions": 2})
+        assert r2.status_code == 200
+        d2 = r2.json()
+        assert d2["audit_log_id"] != d1["audit_log_id"]
+        assert d2["inventory"]["cooking_cream"] == 3.4
+
+        levels = client.get("/inventory/levels")
+        assert levels.status_code == 200
+        assert levels.json()["items"]["pasta"] == d2["inventory"]["pasta"]
+        assert levels.json()["items"]["cooking_cream"] == 3.4
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_chat_what_expires_soon_answers_with_fifo_batches(monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    headers = course_login.auth_header_for_tests(client, "chef_fifo_check@example.edu.tr")
+    r = client.post("/chat", json={"message": "What expires soon?"}, headers=headers)
+    assert r.status_code == 200
+    reply = r.json()["reply"]
+    assert "LOT-8821" in reply
+    assert "36 hours" in reply
+    assert "Mozzarella" in reply

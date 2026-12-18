@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   Pressable,
   ScrollView,
+  RefreshControl,
   Modal,
   TextInput,
   Platform,
@@ -26,7 +27,7 @@ import { api } from './api';
 import Icon from './Icon';
 
 const PRIVACY_POLICY_URL = 'https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de';
-const APP_VERSION_LABEL = '1.0.11 (13)';
+const APP_VERSION_LABEL = '1.0.12 (14)';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -86,6 +87,7 @@ export default function DashboardScreen({
   stock,
   lotDone,
   receivedDone,
+  onRefreshStock,
   onNavigate,
   onLogout,
   onAccountDeleted,
@@ -93,6 +95,7 @@ export default function DashboardScreen({
   const [selectedZone, setSelectedZone] = useState(0);
   const [zoneOpen, setZoneOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [shiftLabel, setShiftLabel] = useState(getCurrentShiftLabel);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -209,8 +212,8 @@ export default function DashboardScreen({
     }
   };
 
-  const pasta = typeof stock?.pasta === 'number' ? stock.pasta : 14.5;
-  const sauce = typeof stock?.sauce === 'number' ? stock.sauce : 8.2;
+  const pasta = typeof stock?.pasta === 'number' ? stock.pasta : 50.0;
+  const sauce = typeof stock?.sauce === 'number' ? stock.sauce : 30.0;
   const cream = typeof stock?.cream === 'number' ? stock.cream : 3.5;
 
   const zone = ZONES[selectedZone] || ZONES[0];
@@ -253,7 +256,7 @@ export default function DashboardScreen({
       sub: 'Dry Pantry',
       val: pasta.toFixed(2),
       unit: 'kg',
-      fill: pct(pasta, 15),
+      fill: pct(pasta, 50),
       critical: false,
     },
     {
@@ -262,7 +265,7 @@ export default function DashboardScreen({
       sub: 'Walk-in Chiller',
       val: sauce.toFixed(2),
       unit: 'kg',
-      fill: pct(sauce, 10),
+      fill: pct(sauce, 30),
       critical: false,
     },
     {
@@ -280,6 +283,16 @@ export default function DashboardScreen({
     if (zoneOpen) setZoneOpenAnimated(false);
   };
 
+  const handlePullRefresh = async () => {
+    if (!onRefreshStock) return;
+    setRefreshing(true);
+    try {
+      await onRefreshStock();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <View style={styles.root}>
       <ScrollView
@@ -287,6 +300,9 @@ export default function DashboardScreen({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handlePullRefresh} />
+        }
       >
         <Pressable style={styles.pressableContent} onPress={closeZoneIfOpen}>
           {/* 1. Top Header */}

@@ -36,6 +36,7 @@
   <div class="list" style="margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;">
     <a class="button" id="btn-go-prep" href="prep.html" style="text-align: center; text-decoration: none;">🍳 Log Prepared Dishes (Auto Deplete)</a>
     <a class="button secondary" id="btn-go-order" href="order.html" style="text-align: center; text-decoration: none;">📋 Restock Purchase Orders (Auto PO)</a>
+    <a class="button secondary" id="btn-go-chat" href="chat.html" style="text-align: center; text-decoration: none;">🤖 AI Kitchen Assistant (Chat &amp; FIFO)</a>
   </div>
 
   <!-- Live Stock Summary Card -->
@@ -49,11 +50,36 @@
         <span>Rigatoni Pasta</span>
         <strong id="stock-pasta" style="color: #2b6cb0;">50.0 kg</strong>
       </div>
-      <div class="item-row" style="display: flex; justify-content: space-between;">
+      <div class="item-row" style="display: flex; justify-content: space-between; margin-bottom: 6px;">
         <span>Tomato Sauce Base</span>
         <strong id="stock-sauce" style="color: #2b6cb0;">30.0 kg</strong>
       </div>
+      <div class="item-row" style="display: flex; justify-content: space-between;">
+        <span>Cooking Cream 35%</span>
+        <strong id="stock-cream" style="color: #c53030;">3.5 L</strong>
+      </div>
     </div>
+  </div>
+
+  <!-- Account & Privacy Card -->
+  <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+    <div class="row">
+      <strong>Account &amp; Privacy</strong>
+      <a href="https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de" target="_blank" rel="noopener noreferrer" style="color: #2b6cb0; font-size: 0.85rem; font-weight: 600;">
+        Privacy Policy
+      </a>
+    </div>
+    <button type="button" class="button danger" id="btn-delete-account">Delete Account</button>
+    <div id="delete-confirm-box" class="hidden" style="background: #fff5f5; border: 1px solid #feb2b2; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+      <p style="font-size: 0.85rem; color: #9b2c2c;">
+        Permanently delete your KitchenOps account and clear your active session?
+      </p>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" class="button secondary" id="btn-delete-cancel">Cancel</button>
+        <button type="button" class="button danger" id="btn-delete-confirm">Confirm Delete</button>
+      </div>
+    </div>
+    <p id="account-status" class="meta hidden" style="color: #c53030; font-weight: 600;"></p>
   </div>
 </main>
 
@@ -66,17 +92,62 @@ if (!token) {
 const chefStatus = document.querySelector("#chef-status");
 const stockPasta = document.querySelector("#stock-pasta");
 const stockSauce = document.querySelector("#stock-sauce");
+const stockCream = document.querySelector("#stock-cream");
 const btnLogout = document.querySelector("#btn-logout");
+const btnDeleteAccount = document.querySelector("#btn-delete-account");
+const deleteConfirmBox = document.querySelector("#delete-confirm-box");
+const btnDeleteCancel = document.querySelector("#btn-delete-cancel");
+const btnDeleteConfirm = document.querySelector("#btn-delete-confirm");
+const accountStatus = document.querySelector("#account-status");
 
 btnLogout.addEventListener("click", () => {
   sessionStorage.removeItem("token");
   window.location.href = "login.html";
 });
 
+btnDeleteAccount.addEventListener("click", () => {
+  deleteConfirmBox.classList.remove("hidden");
+  accountStatus.classList.add("hidden");
+});
+
+btnDeleteCancel.addEventListener("click", () => {
+  deleteConfirmBox.classList.add("hidden");
+});
+
+btnDeleteConfirm.addEventListener("click", async () => {
+  btnDeleteConfirm.disabled = true;
+  btnDeleteConfirm.textContent = "Deleting...";
+  try {
+    const res = await fetch("/auth/delete-account", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 200) {
+      sessionStorage.removeItem("token");
+      localStorage.removeItem("kitchenops_web_ai_consent");
+      window.location.href = "login.html?deleted=1";
+      return;
+    }
+    accountStatus.textContent = data.detail || `Account deletion failed (${res.status}).`;
+    accountStatus.classList.remove("hidden");
+  } catch (err) {
+    accountStatus.textContent = "Network error while requesting account deletion.";
+    accountStatus.classList.remove("hidden");
+  } finally {
+    btnDeleteConfirm.disabled = false;
+    btnDeleteConfirm.textContent = "Confirm Delete";
+  }
+});
+
 async function loadSessionAndStock() {
   try {
     const meRes = await fetch("/auth/me", {
-      headers: { "Authorization": `Bearer ${token}` }
+      headers: { "Authorization": `Bearer ${token}` },
+      cache: "no-store"
     });
     if (meRes.status === 401) {
       sessionStorage.removeItem("token");
@@ -87,16 +158,22 @@ async function loadSessionAndStock() {
     chefStatus.textContent = `Chef: ${meData.email || "Kitchen Staff"} · Station 1 Prep`;
 
     const stockRes = await fetch("/inventory/levels", {
-      headers: { "Authorization": `Bearer ${token}` }
+      headers: { "Authorization": `Bearer ${token}` },
+      cache: "no-store"
     });
     if (stockRes.status === 200) {
       const stockData = await stockRes.json().catch(() => ({}));
       if (stockData.items) {
         if (stockData.items.pasta !== undefined) {
-          stockPasta.textContent = `${stockData.items.pasta.toFixed(1)} kg`;
+          stockPasta.textContent = `${Number(stockData.items.pasta).toFixed(2)} kg`;
         }
         if (stockData.items.tomato_sauce !== undefined) {
-          stockSauce.textContent = `${stockData.items.tomato_sauce.toFixed(1)} kg`;
+          stockSauce.textContent = `${Number(stockData.items.tomato_sauce).toFixed(2)} kg`;
+        }
+        if (stockData.items.cooking_cream !== undefined) {
+          const creamVal = Number(stockData.items.cooking_cream);
+          stockCream.textContent = `${creamVal.toFixed(2)} L`;
+          stockCream.style.color = creamVal < 5.0 ? "#c53030" : "#2b6cb0";
         }
       }
     }

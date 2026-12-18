@@ -14,7 +14,7 @@
       },
       "env": {
         "EXPO_PUBLIC_REVIEW_EMAIL": "review@kitchenops.example",
-        "EXPO_PUBLIC_REVIEW_CODE": "2468"
+        "EXPO_PUBLIC_REVIEW_CODE": "1234"
       }
     },
     "production": {
@@ -23,7 +23,7 @@
       },
       "env": {
         "EXPO_PUBLIC_REVIEW_EMAIL": "review@kitchenops.example",
-        "EXPO_PUBLIC_REVIEW_CODE": "2468"
+        "EXPO_PUBLIC_REVIEW_CODE": "1234"
       }
     }
   },

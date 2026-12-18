@@ -46,6 +46,7 @@ def load_db() -> dict[str, Any]:
             "purchase_orders": dict(DEFAULT_PURCHASE_ORDERS),
             "user_message_counts": {},
             "reports": [],
+            "next_tx_number": 9042,
         }
         save_db(state)
         return state
@@ -63,6 +64,8 @@ def load_db() -> dict[str, Any]:
             data["user_message_counts"] = {}
         if "reports" not in data or not isinstance(data["reports"], list):
             data["reports"] = []
+        if "next_tx_number" not in data or not isinstance(data["next_tx_number"], int):
+            data["next_tx_number"] = 9042
         return data
     except Exception:
         state = {
@@ -70,6 +73,7 @@ def load_db() -> dict[str, Any]:
             "purchase_orders": dict(DEFAULT_PURCHASE_ORDERS),
             "user_message_counts": {},
             "reports": [],
+            "next_tx_number": 9042,
         }
         save_db(state)
         return state
@@ -98,6 +102,7 @@ def save_state(
     purchase_orders: dict[str, dict[str, Any]] | None = None,
     user_message_counts: dict[str, int] | None = None,
     reports: list[dict[str, Any]] | None = None,
+    next_tx_number: int | None = None,
 ) -> None:
     """Save updated server state to persistent disk storage."""
     current = load_db()
@@ -109,4 +114,6 @@ def save_state(
         current["user_message_counts"] = user_message_counts
     if reports is not None:
         current["reports"] = reports
+    if next_tx_number is not None:
+        current["next_tx_number"] = next_tx_number
     save_db(current)

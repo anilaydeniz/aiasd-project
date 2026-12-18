@@ -10,6 +10,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  RefreshControl,
   Modal,
   Platform,
   StatusBar,
@@ -27,9 +28,10 @@ const androidNavInset = Platform.OS === 'android' ? Math.max(rawDiff > 16 ? rawD
 
 const CATEGORIES = ['All Items', 'Dairy', 'Dry Goods', 'Meat & Poultry', 'Produce'];
 
-export default function InventoryScreen({ stock, onNavigate }) {
+export default function InventoryScreen({ stock, onRefreshStock, onNavigate }) {
   const [selectedCategory, setSelectedCategory] = useState('All Items');
   const [query, setQuery] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [hasScanned, setHasScanned] = useState(false);
   const [camError, setCamError] = useState('');
@@ -105,8 +107,8 @@ export default function InventoryScreen({ stock, onNavigate }) {
 
   const items = useMemo(() => {
     const creamVal = typeof stock?.cream === 'number' ? stock.cream : 3.5;
-    const pastaVal = typeof stock?.pasta === 'number' ? stock.pasta : 14.5;
-    const sauceVal = typeof stock?.sauce === 'number' ? stock.sauce : 8.2;
+    const pastaVal = typeof stock?.pasta === 'number' ? stock.pasta : 50.0;
+    const sauceVal = typeof stock?.sauce === 'number' ? stock.sauce : 30.0;
     const mozzVal = typeof stock?.mozzarella === 'number' ? stock.mozzarella : 4.2;
     const chickenVal = typeof stock?.chicken === 'number' ? stock.chicken : 12.0;
     const romaineVal = typeof stock?.romaine === 'number' ? stock.romaine : 6.5;
@@ -134,7 +136,7 @@ export default function InventoryScreen({ stock, onNavigate }) {
         unit: 'kg',
         unitLong: 'kg',
         value: pastaVal,
-        max: 15.0,
+        max: 50.0,
         lot: 'P-201',
         expLabel: ' (Exp: Nov 28)',
       },
@@ -143,11 +145,11 @@ export default function InventoryScreen({ stock, onNavigate }) {
         name: 'Tomato Sauce Base',
         category: 'Dry Goods',
         location: 'Chiller Shelf C-02',
-        threshold: 3.0,
+        threshold: 4.0,
         unit: 'kg',
         unitLong: 'kg',
         value: sauceVal,
-        max: 10.0,
+        max: 30.0,
         lot: 'S-114',
         expLabel: ' (Exp: Dec 12)',
       },
@@ -210,6 +212,16 @@ export default function InventoryScreen({ stock, onNavigate }) {
 
   const pct = (v, m) => Math.max(0, Math.min(100, Math.round((v / m) * 100)));
 
+  const handlePullRefresh = async () => {
+    if (!onRefreshStock) return;
+    setRefreshing(true);
+    try {
+      await onRefreshStock();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -217,6 +229,9 @@ export default function InventoryScreen({ stock, onNavigate }) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handlePullRefresh} />
+        }
       >
         {/* Header */}
         <View style={styles.header}>

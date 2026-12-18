@@ -19,9 +19,12 @@ import {
   Platform,
   StatusBar,
   Dimensions,
+  Linking,
 } from 'react-native';
 import { api, setToken } from './api';
 import Icon from './Icon';
+
+const PRIVACY_POLICY_URL = 'https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de';
 
 const screenH = Dimensions.get('screen').height;
 const windowH = Dimensions.get('window').height;
@@ -281,6 +284,14 @@ export default function LoginScreen({ onLoginSuccess, statusNotice, onClearNotic
                     <Text style={styles.deletionNoticeText}>{statusNotice}</Text>
                   </View>
                 ) : null}
+
+                <TouchableOpacity
+                  style={styles.privacyLinkWrap}
+                  onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.privacyLinkText}>Privacy Policy</Text>
+                </TouchableOpacity>
               </View>
             )}
 
@@ -541,6 +552,18 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontWeight: '500',
     color: '#1E293B',
+  },
+  privacyLinkWrap: {
+    marginTop: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+  },
+  privacyLinkText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#1E293B',
+    textDecorationLine: 'underline',
   },
   messageBanner: {
     marginTop: 14,

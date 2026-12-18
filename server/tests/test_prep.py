@@ -29,11 +29,24 @@ def test_TC_002_01_log_prep_portions_depletes_stock():
         assert data["success"] is True
         assert data["recipe_id"] == "rigatoni_pomodoro"
         assert data["portions"] == 10
-        assert data["audit_log_id"] == "TX-9042"
+        assert data["audit_log_id"].startswith("TX-")
+        assert data["inventory"]["pasta"] == 48.8
+        assert data["inventory"]["tomato_sauce"] == 29.2
 
         # Verify stock depletion: 10 * 120g = 1.2kg pasta, 10 * 80g = 0.8kg sauce
         assert INVENTORY["pasta"] == 48.8
         assert INVENTORY["tomato_sauce"] == 29.2
+
+        # Verify consecutive prep entries receive unique incrementing reference numbers
+        response2 = client.post(
+            "/prep/portions",
+            json={"recipe_id": "rigatoni_pomodoro", "portions": 1},
+            headers={"Authorization": "Bearer test_valid_token"},
+        )
+        assert response2.status_code == 200
+        data2 = response2.json()
+        assert data2["audit_log_id"].startswith("TX-")
+        assert data2["audit_log_id"] != data["audit_log_id"]
     finally:
         app.dependency_overrides.clear()
 

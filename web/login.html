@@ -36,6 +36,12 @@
   </div>
 
   <div id="status-message" class="card" style="margin-top: 16px; display: none;"></div>
+
+  <div style="text-align: center; margin-top: 12px;">
+    <a href="https://gist.github.com/anilaydeniz/ff1dca5760ba44e8fac1f76f95a636de" target="_blank" rel="noopener noreferrer" class="meta" style="color: #2b6cb0; text-decoration: underline;">
+      Privacy Policy
+    </a>
+  </div>
 </main>
 
 <script src="demo-config.js"></script>
@@ -54,6 +60,10 @@ function showMsg(text, isError = false) {
   statusMsg.textContent = text;
   statusMsg.style.borderColor = isError ? "#e53e3e" : "#38a169";
   statusMsg.style.color = isError ? "#c53030" : "#22543d";
+}
+
+if (new URLSearchParams(window.location.search).get("deleted") === "1") {
+  showMsg("Account deletion request submitted and your session has been signed out.");
 }
 
 btnSendCode.addEventListener("click", async () => {

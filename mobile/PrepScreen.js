@@ -56,13 +56,21 @@ const RECIPES = [
   },
 ];
 
-export default function PrepScreen({ user, stock, onDepleteStock, onLogout, onNavigate }) {
+export default function PrepScreen({
+  user,
+  stock,
+  onDepleteStock,
+  onRefreshStock,
+  onLogout,
+  onNavigate,
+}) {
   const [recipeId, setRecipeId] = useState('rigatoni_pomodoro');
   const [portions, setPortions] = useState(10);
   const [portionText, setPortionText] = useState('10');
   const [inventory, setInventory] = useState(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [lastResult, setLastResult] = useState(null);
   const [error, setError] = useState('');
   const [showCancelScreen, setShowCancelScreen] = useState(false);
   const [showRecipePicker, setShowRecipePicker] = useState(false);
@@ -74,11 +82,14 @@ export default function PrepScreen({ user, stock, onDepleteStock, onLogout, onNa
     try {
       const res = await api('GET', '/inventory/levels');
       if (res.status === 200 && res.data) {
-        const levels = res.data.inventory || res.data;
+        const levels = res.data.items || res.data.inventory || res.data;
         setInventory(levels);
       }
+      if (onRefreshStock) {
+        onRefreshStock();
+      }
     } catch (e) {
-      // Fallback to shared live pantry stock
+      // Keep last known synced pantry stock
     }
   };
 
@@ -116,23 +127,25 @@ export default function PrepScreen({ user, stock, onDepleteStock, onLogout, onNa
   const pastaDepletion = pastaRequired.toFixed(2);
   const tomatoDepletion = sauceRequired.toFixed(2);
 
-  // Sync available stock with shared Inventory state (14.50 kg Pasta, 8.20 kg Sauce, 3.50 L Cream)
+  // Sync available stock with live server inventory (baseline 50.00 kg Pasta, 30.00 kg Sauce, 3.50 L Cream)
   const availablePasta =
-    typeof stock?.pasta === 'number'
-      ? stock.pasta
-      : inventory && typeof inventory.pasta === 'number'
-        ? inventory.pasta
-        : 14.5;
-  const isCreamRecipe = selectedRecipe.id === 'fettuccine_alfredo';
+    inventory && typeof inventory.pasta === 'number'
+      ? inventory.pasta
+      : typeof stock?.pasta === 'number'
+        ? stock.pasta
+        : 50.0;
+  const isCreamRecipe = selectedRecipe.id === 'creamy_fettuccine';
   const availableSauce = isCreamRecipe
-    ? typeof stock?.cream === 'number'
-      ? stock.cream
-      : 3.5
-    : typeof stock?.sauce === 'number'
-      ? stock.sauce
-      : inventory && typeof inventory.tomato_sauce === 'number'
-        ? inventory.tomato_sauce
-        : 8.2;
+    ? inventory && typeof inventory.cooking_cream === 'number'
+      ? inventory.cooking_cream
+      : typeof stock?.cream === 'number'
+        ? stock.cream
+        : 3.5
+    : inventory && typeof inventory.tomato_sauce === 'number'
+      ? inventory.tomato_sauce
+      : typeof stock?.sauce === 'number'
+        ? stock.sauce
+        : 30.0;
   const sauceUnit = isCreamRecipe ? 'L' : 'kg';
 
   const isPastaInsufficient = pastaRequired > availablePasta;
@@ -153,6 +166,9 @@ export default function PrepScreen({ user, stock, onDepleteStock, onLogout, onNa
       return;
     }
 
+    const beforePasta = availablePasta;
+    const beforeSecondary = availableSauce;
+
     setLoading(true);
     try {
       const res = await api('POST', '/prep/portions', {
@@ -160,50 +176,69 @@ export default function PrepScreen({ user, stock, onDepleteStock, onLogout, onNa
         portions: portions,
       });
 
-      if (onDepleteStock) {
-        onDepleteStock({
-          recipeName: selectedRecipe.shortName,
-          portions,
-          pastaUsed: pastaRequired,
-          sauceUsed: sauceRequired,
-          isCreamRecipe,
-        });
-      }
-
       if (res.status === 200 && res.data && res.data.success) {
-        setResult(res.data);
+        const serverInv =
+          res.data.inventory && typeof res.data.inventory === 'object' ? res.data.inventory : null;
+        if (serverInv) {
+          setInventory(serverInv);
+        }
+        const afterPasta =
+          serverInv && typeof serverInv.pasta === 'number'
+            ? Number(serverInv.pasta)
+            : Math.max(0, Number((beforePasta - pastaRequired).toFixed(3)));
+        const afterSecondary = isCreamRecipe
+          ? serverInv && typeof serverInv.cooking_cream === 'number'
+            ? Number(serverInv.cooking_cream)
+            : Math.max(0, Number((beforeSecondary - sauceRequired).toFixed(3)))
+          : serverInv && typeof serverInv.tomato_sauce === 'number'
+            ? Number(serverInv.tomato_sauce)
+            : Math.max(0, Number((beforeSecondary - sauceRequired).toFixed(3)));
+        const rawAuditId = res.data.audit_log_id || 'TX-9042';
+        const formattedTxId = String(rawAuditId).startsWith('#')
+          ? String(rawAuditId)
+          : `#${rawAuditId}`;
+
+        if (onDepleteStock) {
+          onDepleteStock({
+            recipeName: selectedRecipe.shortName,
+            portions,
+            pastaUsed: pastaRequired,
+            sauceUsed: sauceRequired,
+            isCreamRecipe,
+            serverInventory: serverInv,
+            auditLogId: rawAuditId,
+          });
+        }
+
+        const record = {
+          ...res.data,
+          tx_id: formattedTxId,
+          recipeName: selectedRecipe.shortName,
+          pastaLabel: selectedRecipe.pastaLabel,
+          sauceLabel: selectedRecipe.sauceLabel,
+          sauceUnit,
+          beforePasta,
+          afterPasta,
+          pastaUsed: pastaRequired,
+          beforeSecondary,
+          afterSecondary,
+          secondaryUsed: sauceRequired,
+        };
+        setResult(record);
+        setLastResult(record);
         fetchInventory();
         setPortions(1);
         setPortionText('1'); // RESET STEPPER TO 1 PAX UPON SUCCESS
       } else {
-        setResult({
-          success: true,
-          recipe_name: selectedRecipe.shortName,
-          portions: portions,
-          tx_id: '#TX-9042',
-        });
+        const detail =
+          res.data && typeof res.data.detail === 'string'
+            ? res.data.detail
+            : `Server rejected preparation entry (HTTP ${res.status}). Please retry.`;
+        setError(detail);
         fetchInventory();
-        setPortions(1);
-        setPortionText('1'); // RESET STEPPER TO 1 PAX UPON SUCCESS
       }
     } catch (e) {
-      if (onDepleteStock) {
-        onDepleteStock({
-          recipeName: selectedRecipe.shortName,
-          portions,
-          pastaUsed: pastaRequired,
-          sauceUsed: sauceRequired,
-          isCreamRecipe,
-        });
-      }
-      setResult({
-        success: true,
-        recipe_name: selectedRecipe.shortName,
-        portions: portions,
-        tx_id: '#TX-9042',
-      });
-      setPortions(1);
-      setPortionText('1'); // RESET STEPPER TO 1 PAX UPON SUCCESS
+      setError('Cannot reach KitchenOps server. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -217,6 +252,18 @@ export default function PrepScreen({ user, stock, onDepleteStock, onLogout, onNa
 
   // ==================== SCREEN 06: PREP CANCEL / REVERT ====================
   if (showCancelScreen) {
+    const revertTarget = result || lastResult;
+    const revertRef = revertTarget?.tx_id || '#TX-9042';
+    const revertPastaAmt = revertTarget
+      ? Number(revertTarget.pastaUsed).toFixed(2)
+      : pastaDepletion;
+    const revertSecAmt = revertTarget
+      ? Number(revertTarget.secondaryUsed).toFixed(2)
+      : tomatoDepletion;
+    const revertPastaLabel = revertTarget?.pastaLabel || selectedRecipe.pastaLabel;
+    const revertSecLabel = revertTarget?.sauceLabel || selectedRecipe.sauceLabel;
+    const revertSecUnit = revertTarget?.sauceUnit || sauceUnit;
+
     return (
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
         {/* Top Composite Icon matching designer .rico: light green circle with stock box + dark green circle with white curved undo arrow */}
@@ -240,22 +287,25 @@ export default function PrepScreen({ user, stock, onDepleteStock, onLogout, onNa
           </View>
 
           <Text style={styles.revertNoticeGreen}>
-            +{pastaDepletion} kg {selectedRecipe.pastaLabel} and +{tomatoDepletion} kg {selectedRecipe.sauceLabel} will be returned to storage.
+            +{revertPastaAmt} kg {revertPastaLabel} and +{revertSecAmt} {revertSecUnit}{' '}
+            {revertSecLabel} will be returned to storage.
           </Text>
 
-          <Text style={styles.revertTargetRef}>Restoration Target: #TX-9042</Text>
+          <Text style={styles.revertTargetRef}>Restoration Target: {revertRef}</Text>
 
           <View style={styles.revertRow}>
-            <Text style={styles.revertItem}>{selectedRecipe.pastaLabel}</Text>
+            <Text style={styles.revertItem}>{revertPastaLabel}</Text>
             <View style={styles.revertQtyChip}>
-              <Text style={styles.revertQtyText}>+{pastaDepletion} kg Restored</Text>
+              <Text style={styles.revertQtyText}>+{revertPastaAmt} kg Restored</Text>
             </View>
           </View>
 
           <View style={styles.revertRow}>
-            <Text style={styles.revertItem}>{selectedRecipe.sauceLabel}</Text>
+            <Text style={styles.revertItem}>{revertSecLabel}</Text>
             <View style={styles.revertQtyChip}>
-              <Text style={styles.revertQtyText}>+{tomatoDepletion} kg Restored</Text>
+              <Text style={styles.revertQtyText}>
+                +{revertSecAmt} {revertSecUnit} Restored
+              </Text>
             </View>
           </View>
 
@@ -295,6 +345,18 @@ export default function PrepScreen({ user, stock, onDepleteStock, onLogout, onNa
 
   // ==================== SCREEN 05: PREP SUCCESS ====================
   if (result) {
+    const resTxId = result.tx_id || '#TX-9042';
+    const resRecipeName = result.recipeName || selectedRecipe.shortName;
+    const resPastaLabel = result.pastaLabel || selectedRecipe.pastaLabel;
+    const resSauceLabel = result.sauceLabel || selectedRecipe.sauceLabel;
+    const resUnit = result.sauceUnit || sauceUnit;
+    const beforePastaStr = Number(result.beforePasta ?? availablePasta).toFixed(2);
+    const afterPastaStr = Number(result.afterPasta ?? availablePasta).toFixed(2);
+    const usedPastaStr = Number(result.pastaUsed ?? pastaRequired).toFixed(2);
+    const beforeSecStr = Number(result.beforeSecondary ?? availableSauce).toFixed(2);
+    const afterSecStr = Number(result.afterSecondary ?? availableSauce).toFixed(2);
+    const usedSecStr = Number(result.secondaryUsed ?? sauceRequired).toFixed(2);
+
     return (
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
         {/* Top Green Card with safe area spacing */}
@@ -304,41 +366,47 @@ export default function PrepScreen({ user, stock, onDepleteStock, onLogout, onNa
           </View>
           <Text style={styles.successTitleText}>Stock Depleted Successfully</Text>
           <Text style={styles.successSubNotice}>
-            Deducted from Walk-in Chiller · Ref: #TX-9042
+            Synced to Live Server · Ref: {resTxId}
           </Text>
         </View>
 
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.successRecipeName}>{selectedRecipe.shortName}</Text>
+            <Text style={styles.successRecipeName}>{resRecipeName}</Text>
             <View style={styles.portionsPill}>
               <Icon name="check" size={12} color="#166534" style={{ marginRight: 4 }} />
               <Text style={styles.portionsPillText}>{result.portions || 10} Portions</Text>
             </View>
           </View>
 
-          <Text style={styles.depletedIngredientName}>{selectedRecipe.pastaLabel}</Text>
+          <Text style={styles.depletedIngredientName}>{resPastaLabel}</Text>
           <View style={styles.depletedMathRow}>
             <View style={styles.mathOldPill}>
-              <Text style={styles.mathOldText}>14.50 kg</Text>
+              <Text style={styles.mathOldText}>{beforePastaStr} kg</Text>
             </View>
             <Icon name="arrow" size={12} color="#5E6E85" style={{ marginHorizontal: 8 }} />
             <View style={styles.mathNewGreenPill}>
-              <Text style={styles.mathNewGreenText}>13.30 kg</Text>
+              <Text style={styles.mathNewGreenText}>{afterPastaStr} kg</Text>
             </View>
-            <Text style={styles.mathRedDiff}>(-1.20 kg)</Text>
+            <Text style={styles.mathRedDiff}>(-{usedPastaStr} kg)</Text>
           </View>
 
-          <Text style={styles.depletedIngredientName}>{selectedRecipe.sauceLabel}</Text>
+          <Text style={styles.depletedIngredientName}>{resSauceLabel}</Text>
           <View style={styles.depletedMathRow}>
             <View style={styles.mathOldPill}>
-              <Text style={styles.mathOldText}>8.20 kg</Text>
+              <Text style={styles.mathOldText}>
+                {beforeSecStr} {resUnit}
+              </Text>
             </View>
             <Icon name="arrow" size={12} color="#5E6E85" style={{ marginHorizontal: 8 }} />
             <View style={styles.mathNewGreenPill}>
-              <Text style={styles.mathNewGreenText}>7.40 kg</Text>
+              <Text style={styles.mathNewGreenText}>
+                {afterSecStr} {resUnit}
+              </Text>
             </View>
-            <Text style={styles.mathRedDiff}>(-0.80 kg)</Text>
+            <Text style={styles.mathRedDiff}>
+              (-{usedSecStr} {resUnit})
+            </Text>
           </View>
 
           <View style={styles.fifoSuccessRow}>
@@ -546,7 +614,9 @@ export default function PrepScreen({ user, stock, onDepleteStock, onLogout, onNa
         <View style={styles.bomTicketLower}>
           <View style={styles.bomItemRow}>
             <Text style={styles.bomItemName}>{selectedRecipe.sauceLabel}</Text>
-            <Text style={styles.bomItemDepletionRed}>-{tomatoDepletion} kg</Text>
+            <Text style={styles.bomItemDepletionRed}>
+              -{tomatoDepletion} {sauceUnit}
+            </Text>
           </View>
 
           <View style={[styles.bomItemRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>

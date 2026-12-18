@@ -3,7 +3,7 @@
 // Complete 13-screen implementation matching designer specification (Stage 1 + Stage 2)
 // Tab bar: Dashboard · Stock · Prep · Audit · AI Chat (5 x 78 dp = 390 dp)
 
-import React, { useState, useEffect, Component } from 'react';
+import React, { useState, useEffect, useCallback, Component } from 'react';
 import {
   StyleSheet,
   View,
@@ -15,6 +15,7 @@ import {
   StatusBar,
   Dimensions,
   Keyboard,
+  AppState,
 } from 'react-native';
 import LoginScreen from './LoginScreen';
 import DashboardScreen from './DashboardScreen';
@@ -26,7 +27,7 @@ import PrepScreen from './PrepScreen';
 import OrderScreen from './OrderScreen';
 import ChatScreen from './ChatScreen';
 import Icon from './Icon';
-import { setToken } from './api';
+import { api, setToken } from './api';
 
 class ErrorBoundary extends Component {
   state = { hasError: false, error: null };
@@ -58,8 +59,8 @@ class ErrorBoundary extends Component {
 }
 
 const INITIAL_STOCK = {
-  pasta: 14.5,
-  sauce: 8.2,
+  pasta: 50.0,
+  sauce: 30.0,
   cream: 3.5,
   mozzarella: 4.2,
   chicken: 12.0,
@@ -72,7 +73,7 @@ const INITIAL_AUDIT_EVENTS = [
     category: 'Prep Deductions',
     time: '14:22',
     actor: 'Chef Ahmet',
-    code: '#TX-9042',
+    code: '#TX-9041',
     badgeType: 'green',
     headline: '-10 Portions Rigatoni Pomodoro',
     detail: '-1.20 kg Pasta, -0.80 kg Sauce',
@@ -135,6 +136,44 @@ export default function App() {
   const [globalToast, setGlobalToast] = useState('');
   const [loginNotice, setLoginNotice] = useState('');
   const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  const syncStockFromServer = useCallback(async () => {
+    try {
+      const res = await api('GET', '/inventory/levels');
+      if (res.status === 200 && res.data) {
+        const items = res.data.items || res.data.inventory || res.data;
+        if (items && typeof items === 'object') {
+          setStock((prev) => ({
+            ...prev,
+            pasta: typeof items.pasta === 'number' ? Number(items.pasta) : prev.pasta,
+            sauce:
+              typeof items.tomato_sauce === 'number' ? Number(items.tomato_sauce) : prev.sauce,
+            cream:
+              typeof items.cooking_cream === 'number' ? Number(items.cooking_cream) : prev.cream,
+          }));
+        }
+      }
+    } catch (e) {
+      // Keep last known stock if server is temporarily unreachable
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    if (activeRoute === 'dashboard' || activeRoute === 'stock' || activeRoute === 'prep') {
+      syncStockFromServer();
+    }
+  }, [session, activeRoute, syncStockFromServer]);
+
+  useEffect(() => {
+    if (!session) return;
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        syncStockFromServer();
+      }
+    });
+    return () => sub.remove();
+  }, [session, syncStockFromServer]);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -212,24 +251,56 @@ export default function App() {
     });
   };
 
-  const handleDepleteStock = ({ recipeName, portions, pastaUsed, sauceUsed, isCreamRecipe }) => {
-    setStock((prev) => ({
-      ...prev,
-      pasta: Math.max(0, Number((prev.pasta - pastaUsed).toFixed(2))),
-      sauce: isCreamRecipe
-        ? prev.sauce
-        : Math.max(0, Number((prev.sauce - sauceUsed).toFixed(2))),
-      cream: isCreamRecipe
-        ? Math.max(0, Number((prev.cream - sauceUsed).toFixed(2)))
-        : prev.cream,
-    }));
+  const handleDepleteStock = ({
+    recipeName,
+    portions,
+    pastaUsed,
+    sauceUsed,
+    isCreamRecipe,
+    serverInventory,
+    auditLogId,
+  }) => {
+    setStock((prev) => {
+      if (serverInventory && typeof serverInventory === 'object') {
+        return {
+          ...prev,
+          pasta:
+            typeof serverInventory.pasta === 'number'
+              ? Number(serverInventory.pasta)
+              : prev.pasta,
+          sauce:
+            typeof serverInventory.tomato_sauce === 'number'
+              ? Number(serverInventory.tomato_sauce)
+              : prev.sauce,
+          cream:
+            typeof serverInventory.cooking_cream === 'number'
+              ? Number(serverInventory.cooking_cream)
+              : prev.cream,
+        };
+      }
+      return {
+        ...prev,
+        pasta: Math.max(0, Number((prev.pasta - pastaUsed).toFixed(2))),
+        sauce: isCreamRecipe
+          ? prev.sauce
+          : Math.max(0, Number((prev.sauce - sauceUsed).toFixed(2))),
+        cream: isCreamRecipe
+          ? Math.max(0, Number((prev.cream - sauceUsed).toFixed(2)))
+          : prev.cream,
+      };
+    });
+    const refCode = auditLogId
+      ? String(auditLogId).startsWith('#')
+        ? String(auditLogId)
+        : `#${auditLogId}`
+      : `#TX-${9042 + auditEvents.length}`;
     setAuditEvents((evs) => [
       {
         id: `ev-${Date.now()}`,
         category: 'Prep Depletion',
         time: formatNowTime(),
         actor: 'Chef Ahmet',
-        code: `#TX-${9042 + evs.length}`,
+        code: refCode,
         badgeType: 'blue',
         headline: `${portions} Portions · ${recipeName}`,
         detail: `-${pastaUsed.toFixed(2)} kg Pasta · -${sauceUsed.toFixed(2)} ${isCreamRecipe ? 'L Cream' : 'kg Sauce'}`,
@@ -334,13 +405,18 @@ export default function App() {
                   stock={stock}
                   lotDone={lotDone}
                   receivedDone={receivedDone}
+                  onRefreshStock={syncStockFromServer}
                   onNavigate={navigate}
                   onLogout={handleLogout}
                   onAccountDeleted={handleAccountDeleted}
                 />
               )}
               {activeRoute === 'stock' && (
-                <InventoryScreen stock={stock} onNavigate={navigate} />
+                <InventoryScreen
+                  stock={stock}
+                  onRefreshStock={syncStockFromServer}
+                  onNavigate={navigate}
+                />
               )}
               {activeRoute === 'fifo' && (
                 <FifoScreen
@@ -369,6 +445,7 @@ export default function App() {
                   user={safeUser}
                   stock={stock}
                   onDepleteStock={handleDepleteStock}
+                  onRefreshStock={syncStockFromServer}
                   onNavigate={navigate}
                   onLogout={handleLogout}
                 />

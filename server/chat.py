@@ -153,20 +153,40 @@ def ask_model(prompt: str) -> str:
         if is_tr:
             return "Rica ederim Şef! Stok, FIFO partileri, tarifler veya başka bir konuda her zaman yazabilirsin."
         return "You're welcome, Chef! Let me know whenever you want to check stock, FIFO lots, recipes, or purchase orders."
-    elif any(w in q_lower for w in ["cream", "krema"]):
+    elif any(
+        w in q_lower for w in ["expir", "skt", "tarih", "shelf", "fifo", "bozul", "soon", "taze"]
+    ):
+        if is_tr:
+            return (
+                "Yakında son kullanma tarihi dolacak FIFO partileri: "
+                "Lot #LOT-8821 Cooking Cream 35% 36 saat içinde sona eriyor (Soğuk Hava A, Raf B-03); "
+                "Lot #M-408 Mozzarella Cheese Block 44 saat içinde sona eriyor (Raf A-01). "
+                "FIFO kuralı gereği önce bu partileri kullanın."
+            )
         return (
-            "Cooking Cream 35% is at 3.50 L, which is critically below the 5.0 L safety buffer (deficit 1.50 L). "
-            "A draft purchase order for 4 crates × 5 L (20.0 L) is ready for your review."
+            "Expiring FIFO batches to prioritize first: "
+            "Lot #LOT-8821 Cooking Cream 35% expires in 36 hours (Walk-in Chiller A, Shelf B-03), "
+            "and Lot #M-408 Mozzarella Cheese Block expires in 44 hours (Shelf A-01). "
+            "Lot #P-201 Pasta Rigatoni is the oldest dry pantry batch on Shelf D-12."
+        )
+    elif any(w in q_lower for w in ["cream", "krema"]):
+        cream_qty = INVENTORY.get("cooking_cream", 3.5)
+        return (
+            f"Cooking Cream 35% is at {cream_qty:.2f} L, which is below the 5.0 L safety buffer. "
+            "A draft purchase order (PO-2026-041) for 4 crates x 5 L (20.0 L) is ready for your review."
         )
     elif any(w in q_lower for w in ["pasta", "makarna", "rigatoni", "penne", "fettuccine"]):
+        pasta_qty = INVENTORY.get("pasta", 50.0)
+        est_portions = int(pasta_qty / 0.120)
         return (
-            "Rigatoni Pasta is currently at 48.8 kg in Central Depot (Shelf P-12). "
-            "It fulfills approximately 406 standard portions of Rigatoni Pomodoro."
+            f"Rigatoni Pasta is currently at {pasta_qty:.2f} kg in Central Depot (Shelf D-12). "
+            f"It fulfills approximately {est_portions} standard portions of Rigatoni Pomodoro."
         )
     elif any(w in q_lower for w in ["tomato", "sauce", "domates", "sos"]):
+        sauce_qty = INVENTORY.get("tomato_sauce", 30.0)
         return (
-            "Tomato Sauce Base is at 29.2 kg in Walk-in Chiller. "
-            "Quality is fresh, safety threshold is 10.0 kg, healthy buffer for service."
+            f"Tomato Sauce Base is at {sauce_qty:.2f} kg in Walk-in Chiller. "
+            "Safety threshold is 4.0 kg, healthy buffer for service."
         )
     elif any(
         w in q_lower
@@ -189,23 +209,19 @@ def ask_model(prompt: str) -> str:
     elif any(
         w in q_lower for w in ["portion", "porsiyon", "capacity", "kapasite", "how many", "kaç"]
     ):
+        pasta_qty = INVENTORY.get("pasta", 50.0)
+        sauce_qty = INVENTORY.get("tomato_sauce", 30.0)
+        max_portions = min(int(pasta_qty / 0.120), int(sauce_qty / 0.080))
         return (
-            "With current inventory (48.8 kg pasta and 29.2 kg sauce), the kitchen can prepare up to 365 portions "
-            "of Rigatoni Pomodoro before needing sauce replenishment."
+            f"With current inventory ({pasta_qty:.2f} kg pasta and {sauce_qty:.2f} kg sauce), "
+            f"the kitchen can prepare up to {max_portions} portions of Rigatoni Pomodoro."
         )
     elif any(
         w in q_lower for w in ["recipe", "tarif", "pomodoro", "cook", "pişir", "prep", "hazırla"]
     ):
         return (
             "Rigatoni Pomodoro uses 120g Rigatoni pasta and 80g Tomato Sauce Base per portion. "
-            "Ten portions deduct 1.20 kg pasta and 0.80 kg sauce from storage. Current pantry stock can fulfill about 100 portions."
-        )
-    elif any(
-        w in q_lower for w in ["expir", "skt", "tarih", "shelf", "fifo", "bozul", "soon", "taze"]
-    ):
-        return (
-            "Lot #LOT-8821 of Cooking Cream 35% expires in 36 hours (Shelf B-03), and Mozzarella Cheese has 44 hours left. "
-            "Please prioritize these batches first to strictly comply with the FIFO storage rule."
+            "Ten portions deduct 1.20 kg pasta and 0.80 kg sauce from live server stock."
         )
     elif any(w in q_lower for w in ["waste", "israf", "çöp", "zayiat", "loss", "spoil"]):
         return (
@@ -254,7 +270,11 @@ def _generate_ai_reply(user_message: str, user_email: str) -> str:
         f"If the Chef question is written in English, you MUST reply 100% in English. "
         f"If the Chef question is written in Turkish, you MUST reply 100% in Turkish. "
         f"GENERAL CHAT RULE: Freely and warmly answer ANY general or casual question (such as greetings, 'how are you', 'nasılsın', 'naber', everyday questions, unit conversions, general cooking advice, or casual chat) without refusing or dumping stock reports unless the chef asks about stock. "
-        f"When the chef asks about kitchen stock, FIFO expiry, recipes, or orders, use these live KitchenOps numbers: "
+        f"EXPIRY / FIFO RULE: When the chef asks what expires soon, about shelf life, expiry dates, or FIFO batches, you MUST directly list the expiring FIFO batches and remaining hours below rather than only talking about low stock: "
+        f"1) Lot #LOT-8821 Cooking Cream 35% — expires in 36 hours (Walk-in Chiller A, Shelf B-03); "
+        f"2) Lot #M-408 Mozzarella Cheese Block — expires in 44 hours (Walk-in Chiller A, Shelf A-01); "
+        f"3) Lot #P-201 Pasta Rigatoni — oldest dry pantry batch in FIFO queue (Shelf D-12). "
+        f"When the chef asks about kitchen stock, recipes, or orders, use these live KitchenOps numbers: "
         f"Current pantry stock: {pantry_summary}. Low stock ingredients below 5kg/L buffer: {low_stock}. "
         f"Available recipes: {recipes_summary}. "
         f"Write clean plain text with no markdown asterisks (**). Be concise and helpful."
