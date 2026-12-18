@@ -143,24 +143,17 @@ btnDeleteConfirm.addEventListener("click", async () => {
   }
 });
 
-async function loadSessionAndStock() {
+async function refreshStock() {
   try {
-    const meRes = await fetch("/auth/me", {
-      headers: { "Authorization": `Bearer ${token}` },
-      cache: "no-store"
-    });
-    if (meRes.status === 401) {
-      sessionStorage.removeItem("token");
-      window.location.href = "login.html";
-      return;
-    }
-    const meData = await meRes.json().catch(() => ({}));
-    chefStatus.textContent = `Chef: ${meData.email || "Kitchen Staff"} · Station 1 Prep`;
-
     const stockRes = await fetch("/inventory/levels", {
       headers: { "Authorization": `Bearer ${token}` },
       cache: "no-store"
     });
+    if (stockRes.status === 401) {
+      sessionStorage.removeItem("token");
+      window.location.href = "login.html";
+      return;
+    }
     if (stockRes.status === 200) {
       const stockData = await stockRes.json().catch(() => ({}));
       if (stockData.items) {
@@ -178,11 +171,37 @@ async function loadSessionAndStock() {
       }
     }
   } catch (err) {
+    // Keep last displayed stock on transient network drop
+  }
+}
+
+async function loadSessionAndStock() {
+  try {
+    const meRes = await fetch("/auth/me", {
+      headers: { "Authorization": `Bearer ${token}` },
+      cache: "no-store"
+    });
+    if (meRes.status === 401) {
+      sessionStorage.removeItem("token");
+      window.location.href = "login.html";
+      return;
+    }
+    const meData = await meRes.json().catch(() => ({}));
+    chefStatus.textContent = `Chef: ${meData.email || "Kitchen Staff"} · Station 1 Prep`;
+    await refreshStock();
+  } catch (err) {
     chefStatus.textContent = "Offline Mode · Kitchen Prep";
   }
 }
 
 loadSessionAndStock();
+window.addEventListener("focus", refreshStock);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshStock();
+});
+setInterval(() => {
+  if (!document.hidden) refreshStock();
+}, 5000);
 </script>
 </body>
 </html>
